@@ -16,29 +16,21 @@
 
 ---
 
+## How It Works
+
+1. **Create a link in Home Assistant** — pick which door(s) to share, how long it stays valid (`15m`, `1h`, `Today`, `Weekend`, `Permanent`, or `Custom`), and optionally require a PIN.
+2. **Share the link or QR code** — send the generated URL or let someone scan the QR code in person.
+3. **Your guest opens the link** — their browser loads a minimal mobile page showing *only* the doors you granted for that link (no app install, no HA account).
+4. **Stay in control** — track usage in Home Assistant's Logbook, pause/edit a link from its native HA device page, or revoke it immediately.
+
 ## Features
 
-- **No guest app or HA account**: Guests open a clean, frameless mobile web page (auto-localized in English & German, with automatic dark/light mode).
-- **Flexible link lifetimes**: Quick presets (`15m`, `1h`, `Today`, `Weekend`, `Permanent`) or custom start/end date ranges.
 - **Per-door scoping**: Works with any Home Assistant `lock`, `button`, `switch`, or `script` entity (e.g., building buzzer only for deliveries/neighbours, building + flat door for friends).
-- **Self-service PIN + sliding device cookie**: Optional per-link 4–6 digit PIN chosen by the recipient on first open. Trusted devices get 1-tap unlocking via an `HttpOnly; SameSite=Strict` cookie (up to 10 devices per link), while forwarded links are blocked by the PIN.
-- **Native Home Assistant UI & Entities**:
-  - Manage links and scan **QR codes** directly in **Settings → Devices & Services → DoorShare → Configure**.
-  - Each active link automatically creates an HA device with **Sensors** (`Status`, `Last used`, `Uses`) and reversible **Configuration** controls (`Enabled`, per-door `Allow …`, `Require PIN`, `Valid until`) — auto-cleaned when expired or revoked.
-- **Automation-ready**: Logs unlocks and blocked attempts to each link's **Logbook** and fires native HA events (`doorshare_door_opened`, `doorshare_pin_locked_out`, `doorshare_access_denied`).
+- **Flexible lifetimes**: Quick presets (`15m`, `1h`, `Today`, `Weekend`, `Permanent`) or custom start/end date ranges.
+- **Self-service PIN + trusted devices**: Optional per-link 4–6 digit PIN chosen by the recipient on first open. Trusted devices get 1-tap unlocking via an `HttpOnly; SameSite=Strict` cookie (up to 10 devices per link), while forwarded links are blocked by the PIN.
+- **Zero-friction guest page**: Frameless mobile web page with automatic dark/light mode and browser language detection (`en`/`de`).
+- **Native Home Assistant integration**: Manage links and QR codes in **Configure**, control active links via auto-cleaned HA devices (`Status`, `Last used`, `Uses`, `Enabled`, per-door switches, `Require PIN`, `Valid until`), and trigger automations via native HA events.
 - **Admin-only services**: `doorshare.create_link` (returns `{ id, url, ... }`), `doorshare.revoke_link`, and `doorshare.reset_pin` — ideal for 1-tap Apple/Android Shortcuts.
-
-### Guest Experience
-
-Guests tap their link in any mobile browser—no app install or Home Assistant login required. The page adapts automatically to light/dark mode and browser language (`en`/`de`). For PIN-protected links (e.g., permanent neighbour keys), recipients choose their own 4–6 digit PIN on first open and get 1-tap unlocking on that device afterwards.
-
-<p align="center">
-  <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="225" />
-  &nbsp;&nbsp;
-  <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="225" />
-  &nbsp;&nbsp;
-  <img src="assets/screenshots/guest-pin.png" alt="Self-Service PIN Setup" width="225" />
-</p>
 
 ## Installation (HACS)
 
@@ -63,13 +55,10 @@ Guests tap their link in any mobile browser—no app install or Home Assistant l
 - `lock.*` → `lock.open` (falls back to `lock.unlock` if unlatch isn't supported)
 - `script.*` → `script.turn_on`
 
-## Everyday Usage
+## Walkthrough
 
-### Creating & Sharing Links in Home Assistant
-Open **Settings → Devices & Services → DoorShare → Configure**:
-- **Create new link**: Pick door(s), duration (`15m`, `1h`, `Today`, `Weekend`, `Permanent`, or `Custom`), optional label, and optional self-service PIN.
-- **Share immediately**: Scan the **QR code** in person or copy the generated URL.
-- **Manage active links**: Re-show a link's QR/URL, reset a forgotten PIN, or revoke a link immediately.
+### 1. Create & Share a Link in Home Assistant
+Open **Settings → Devices & Services → DoorShare → Configure → Create new link**. Pick the door(s), duration, optional guest label, and optional self-service PIN. DoorShare immediately generates a unique link and a scannable **QR code**.
 
 <p align="center">
   <img src="assets/screenshots/ha-create-link.png" alt="Create new DoorShare link" width="420" />
@@ -77,24 +66,36 @@ Open **Settings → Devices & Services → DoorShare → Configure**:
   <img src="assets/screenshots/ha-qr-code.png" alt="Share link ready with QR code" width="420" />
 </p>
 
+### 2. What Your Guest Sees When Opening the Link
+Opening that link in any mobile browser shows a clean, frameless door opener scoped strictly to the doors you selected—adapting automatically to light/dark mode and browser language (`en`/`de`). If you enabled PIN protection, the recipient sets their own 4–6 digit PIN on first open and gets 1-tap access on that device afterwards.
+
+<p align="center">
+  <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="225" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="225" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshots/guest-pin.png" alt="Self-Service PIN Setup" width="225" />
+</p>
+
+### 3. Manage, Pause, or Revoke Links Anytime
+- **Quick adjustments on the Link's Device page**: Every active link gets a native HA device with live **Sensors** (`Status`, `Last used`, `Uses`), reversible **Configuration** controls (`Enabled` to temporarily pause a link, per-door `Allow …` switches, `Require PIN`, `Valid until`), and its own **Activity / Logbook** feed.
+- **Re-share, reset PIN, or revoke**: Open **Configure → Manage active links** to show the QR/URL again, reset a forgotten PIN, or permanently revoke a link (expired and revoked links automatically clean up their HA entities).
+
+<p align="center">
+  <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="660" />
+</p>
+
 <p align="center">
   <img src="assets/screenshots/ha-manage-links.png" alt="Manage active DoorShare links" width="660" />
 </p>
 
-### Managing Links as Native Home Assistant Devices
-Every active link appears as a native device under **DoorShare** with live **Sensors** (`Status`, `Last used`, `Uses`), reversible **Configuration** controls (`Enabled` to temporarily pause a link, per-door `Allow …` switches, `Require PIN`, `Valid until`), and its own **Activity / Logbook** feed. Expired or revoked links clean up their entities automatically.
-
-<p align="center">
-  <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="680" />
-</p>
-
-### 1-Tap Sharing with Apple Shortcuts (iOS)
+### 4. 1-Tap Sharing with Apple Shortcuts (iOS)
 Use the `doorshare.create_link` service (returns `{ id, url, label, doors, valid_until, pin_required }`):
 1. **Home Assistant → Call Service**: `doorshare.create_link` with `{"label": "DHL", "duration_minutes": 15}`
 2. **Get Dictionary Value**: key `url` from the service result
 3. **Share** (opens the native iOS Share Sheet directly for WhatsApp/iMessage) or **Copy to Clipboard**
 
-### Notification Automation Example
+### 5. Notification Automations
 DoorShare intentionally does not hardcode notification routing—use standard Home Assistant automations on its native events:
 
 ```yaml
@@ -124,7 +125,7 @@ Because the guest page (`/doorshare#<token>`) and API (`/api/doorshare`) are ser
 
 ## Contributing
 
-Contributions are very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the fast local development setup (`pytest` + single-container HA Docker harness).
+Contributions are very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the fast local development setup (`pytest`, `ruff`, Playwright screenshots, and the single-container HA Docker harness).
 
 ## License
 
