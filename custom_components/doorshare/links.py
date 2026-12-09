@@ -410,6 +410,17 @@ class LinkRegistry:
             link.locked_until = None
         return True
 
+    def set_valid_from(self, link_id: str, valid_from: datetime) -> bool:
+        """Update a link's start timestamp."""
+        link = self._links.get(link_id)
+        if link is None:
+            return False
+        start = _ensure_utc(valid_from)
+        if link.valid_until is not None and start >= link.valid_until:
+            raise ValueError("valid_from must be before valid_until")
+        link.valid_from = start
+        return True
+
     def set_valid_until(
         self, link_id: str, valid_until: datetime | None
     ) -> bool:
@@ -421,6 +432,14 @@ class LinkRegistry:
         if end is not None and end <= link.valid_from:
             raise ValueError("valid_until must be after valid_from")
         link.valid_until = end
+        return True
+
+    def set_note(self, link_id: str, note: str) -> bool:
+        """Update the optional guest note shown on the guest page."""
+        link = self._links.get(link_id)
+        if link is None:
+            return False
+        link.note = note.strip()[:200] if isinstance(note, str) else ""
         return True
 
     # --- Guest operations ---

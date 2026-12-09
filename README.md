@@ -48,7 +48,7 @@ Let people into your building or home **without** handing out spare keys, instal
 - **Self-service PIN + trusted devices**: Optional per-link 4–6 digit PIN chosen by the recipient on first open. Trusted devices get 1-tap unlocking via an `HttpOnly; SameSite=Strict` cookie (up to 10 devices per link), while forwarded links are blocked by the PIN.
 - **Zero-friction guest page**: Frameless mobile web page with automatic dark/light mode and browser language detection (`en`, `de`, `fr`, `es`, `nl`, `it`).
 - **Rich messenger link previews**: Built-in Open Graph metadata & preview card so links look clean and trustworthy in WhatsApp, iMessage, Signal, and Telegram—without leaking guest names or doors.
-- **Native Home Assistant integration**: Manage links and QR codes in **Configure**, control active links via auto-cleaned HA devices (`Status`, `Last used`, `Uses`, `Enabled`, per-door switches, `Require PIN`, `Valid until`), and trigger automations via native HA events.
+- **Native Home Assistant integration**: Manage links and QR codes in **Configure**, control active links via auto-cleaned HA devices (`Status`, `Last used`, `Uses`, `Enabled`, per-door switches, `Require PIN`, `Valid from`, `Valid until`, `Guest note`), and trigger automations via native HA events.
 - **Admin-only services**: `doorshare.create_link` (returns `{ id, url, ... }`), `doorshare.revoke_link`, and `doorshare.reset_pin` for automations, scripts, and custom triggers.
 
 ## Prerequisites
@@ -109,13 +109,13 @@ If you want extra protection (for example on permanent neighbour links), you can
 | Default experience: 1-tap door buttons with no login or PIN required. | Automatically follows the guest's OS light/dark theme and browser language (`en`/`de`/`fr`/`es`/`nl`/`it`). | Optional per-link PIN: on first open, the recipient sets their own 4–6 digit PIN. | Forwarded links or new devices must enter the PIN before any doors are shown. |
 
 ### 3. Manage, Pause, or Revoke Links Anytime
-- **Quick adjustments on the Link's Device page**: Every active link gets a native HA device with live **Sensors** (`Status`, `Last used`, `Uses`), reversible **Configuration** controls (`Enabled` to temporarily pause a link, per-door `Allow …` switches, `Require PIN`, `Valid until`), and its own **Activity / Logbook** feed.
+- **Quick adjustments on the Link's Device page**: Every active link gets a native HA device with live **Sensors** (`Status`, `Last used`, `Uses`), reversible **Configuration** controls (`Enabled` to temporarily pause a link, per-door `Allow …` switches, `Require PIN`, `Valid from`, `Valid until`, `Guest note`), and its own **Activity / Logbook** feed.
 - **Re-share, reset PIN, or revoke**: Open **Configure → Manage active links** to show the QR/URL again, reset a forgotten PIN, or permanently revoke a link (expired and revoked links automatically clean up their HA entities).
 
 | **Native Link Device Page** | **Manage Active Links** |
 | :---: | :---: |
 | <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="420" /> | <img src="assets/screenshots/ha-manage-links.png" alt="Manage active DoorShare links" width="420" /> |
-| Live sensors, Activity logbook, and reversible switches (`Enabled`, per-door access, `Require PIN`, `Valid until`). | Re-show a link's QR/URL, reset a forgotten PIN, or permanently revoke a link. |
+| Live sensors, Activity logbook, and reversible configuration (`Enabled`, per-door access, `Require PIN`, `Valid from`/`Valid until`, `Guest note`). | Re-show a link's QR/URL, reset a forgotten PIN, or permanently revoke a link. |
 
 ## Automations & Blueprints
 

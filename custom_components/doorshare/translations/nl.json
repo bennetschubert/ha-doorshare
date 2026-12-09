@@ -113,8 +113,16 @@
       }
     },
     "datetime": {
+      "valid_from": {
+        "name": "Geldig vanaf"
+      },
       "valid_until": {
         "name": "Geldig tot"
+      }
+    },
+    "text": {
+      "note": {
+        "name": "Notitie voor gast"
       }
     }
   },

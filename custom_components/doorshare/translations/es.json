@@ -113,8 +113,16 @@
       }
     },
     "datetime": {
+      "valid_from": {
+        "name": "Válido desde"
+      },
       "valid_until": {
         "name": "Válido hasta"
+      }
+    },
+    "text": {
+      "note": {
+        "name": "Nota para el invitado"
       }
     }
   },

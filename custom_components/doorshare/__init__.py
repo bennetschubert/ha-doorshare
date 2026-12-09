@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 LOCK_FEATURE_OPEN = 1  # LockEntityFeature.OPEN bitmask
-PLATFORMS = ["sensor", "switch", "datetime"]
+PLATFORMS = ["sensor", "switch", "datetime", "text"]
 
 SERVICE_CREATE_LINK = "create_link"
 SERVICE_REVOKE_LINK = "revoke_link"
@@ -98,11 +98,29 @@ class DoorShareRuntimeData:
         await self.async_sync_entities()
         return True
 
+    async def async_set_valid_from(
+        self, link_id: str, valid_from: datetime
+    ) -> bool:
+        """Update start timestamp on a link, persist, and sync HA entities."""
+        if not self.registry.set_valid_from(link_id, valid_from):
+            return False
+        await self.async_save()
+        await self.async_sync_entities()
+        return True
+
     async def async_set_valid_until(
         self, link_id: str, valid_until: datetime | None
     ) -> bool:
         """Update expiration on a link, persist, and sync HA entities."""
         if not self.registry.set_valid_until(link_id, valid_until):
+            return False
+        await self.async_save()
+        await self.async_sync_entities()
+        return True
+
+    async def async_set_note(self, link_id: str, note: str) -> bool:
+        """Update guest note on a link, persist, and sync HA entities."""
+        if not self.registry.set_note(link_id, note):
             return False
         await self.async_save()
         await self.async_sync_entities()

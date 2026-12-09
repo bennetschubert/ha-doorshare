@@ -395,3 +395,27 @@ def test_per_door_unlock_cooldown_blocks_rapid_spam_but_allows_other_door() -> N
     # After 3 seconds, the first door is allowed again
     clock.advance(seconds=3)
     assert reg.authorize_open(link.token, "button.building_entrance").ok is True
+
+
+def test_set_valid_from_and_set_note() -> None:
+    clock = FakeClock()
+    reg = LinkRegistry(clock=clock)
+    link = reg.create_link(
+        label="Sarah",
+        doors=["button.building_entrance"],
+        valid_until=clock.now + timedelta(hours=4),
+    )
+
+    # Moving valid_from into the future makes the link scheduled (not_yet_valid)
+    assert reg.set_valid_from(link.id, clock.now + timedelta(hours=1)) is True
+    assert reg.inspect(link.token).status == "not_yet_valid"
+
+    # valid_from >= valid_until is rejected
+    with pytest.raises(ValueError, match="valid_from must be before valid_until"):
+        reg.set_valid_from(link.id, clock.now + timedelta(hours=5))
+
+    # Updating note trims whitespace and enforces 200-char limit
+    assert reg.set_note(link.id, "  Ring twice  ") is True
+    assert link.note == "Ring twice"
+    assert reg.set_note(link.id, "x" * 250) is True
+    assert len(link.note) == 200

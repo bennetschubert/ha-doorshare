@@ -1,4 +1,4 @@
-"""DateTime platform: editable 'Valid until' expiration per active link."""
+"""DateTime platform: editable 'Valid from' and 'Valid until' per active link."""
 
 from __future__ import annotations
 
@@ -24,22 +24,26 @@ async def async_setup_entry(
     entry: DoorShareConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up 'Valid until' datetime entities for active links."""
+    """Set up 'Valid from' and 'Valid until' datetime entities for active links."""
     runtime = entry.runtime_data
-    entities: dict[str, DoorShareValidUntilDateTime] = {}
+    entities: dict[str, tuple[DoorShareValidFromDateTime, DoorShareValidUntilDateTime]] = {}
 
     def _sync(active_links: list[ShareLink]) -> None:
         active_by_id = {link.id: link for link in active_links}
-        to_add: list[DoorShareValidUntilDateTime] = []
+        to_add: list[DateTimeEntity] = []
 
         for link_id, link in active_by_id.items():
             existing = entities.get(link_id)
             if existing is None:
-                dt_ent = DoorShareValidUntilDateTime(entry, link)
-                entities[link_id] = dt_ent
-                to_add.append(dt_ent)
+                pair = (
+                    DoorShareValidFromDateTime(entry, link),
+                    DoorShareValidUntilDateTime(entry, link),
+                )
+                entities[link_id] = pair
+                to_add.extend(pair)
             else:
-                existing.update_link(link)
+                for ent in existing:
+                    ent.update_link(link)
 
         for stale_id in list(entities):
             if stale_id not in active_by_id:
@@ -52,19 +56,17 @@ async def async_setup_entry(
     _sync(runtime.registry.list_links())
 
 
-class DoorShareValidUntilDateTime(DateTimeEntity):
-    """Editable expiration timestamp for a DoorShare link (None = permanent)."""
+class _DoorShareDateTimeBase(DateTimeEntity):
+    """Shared base for editable DoorShare link timestamp entities."""
 
     _attr_has_entity_name = True
-    _attr_translation_key = "valid_until"
-    _attr_icon = "mdi:calendar-clock"
     _attr_entity_category = EntityCategory.CONFIG
     _attr_should_poll = False
 
-    def __init__(self, entry: DoorShareConfigEntry, link: ShareLink) -> None:
+    def __init__(self, entry: DoorShareConfigEntry, link: ShareLink, suffix: str) -> None:
         self._entry = entry
         self._link = link
-        self._attr_unique_id = f"{link.id}_valid_until"
+        self._attr_unique_id = f"{link.id}_{suffix}"
         self._attr_device_info = build_link_device_info(link)
 
     def update_link(self, link: ShareLink) -> None:
@@ -72,6 +74,40 @@ class DoorShareValidUntilDateTime(DateTimeEntity):
         self._link = link
         if self.hass is not None:
             self.async_write_ha_state()
+
+
+class DoorShareValidFromDateTime(_DoorShareDateTimeBase):
+    """Editable start timestamp for a DoorShare link."""
+
+    _attr_translation_key = "valid_from"
+    _attr_icon = "mdi:calendar-start"
+
+    def __init__(self, entry: DoorShareConfigEntry, link: ShareLink) -> None:
+        super().__init__(entry, link, "valid_from")
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Return start UTC datetime."""
+        return self._link.valid_from
+
+    async def async_set_value(self, value: datetime) -> None:
+        """Update the link's start timestamp."""
+        try:
+            await self._entry.runtime_data.async_set_valid_from(
+                self._link.id, value
+            )
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
+
+
+class DoorShareValidUntilDateTime(_DoorShareDateTimeBase):
+    """Editable expiration timestamp for a DoorShare link (None = permanent)."""
+
+    _attr_translation_key = "valid_until"
+    _attr_icon = "mdi:calendar-end"
+
+    def __init__(self, entry: DoorShareConfigEntry, link: ShareLink) -> None:
+        super().__init__(entry, link, "valid_until")
 
     @property
     def native_value(self) -> datetime | None:

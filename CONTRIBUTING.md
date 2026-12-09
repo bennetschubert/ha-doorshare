@@ -80,7 +80,8 @@ custom_components/doorshare/
 ├── views.py              # Public GET /doorshare & POST /api/doorshare views
 ├── sensor.py             # Dynamic Status, Last used & Uses sensors per link
 ├── switch.py             # Dynamic Enabled, Require PIN & per-door switches
-├── datetime.py           # Dynamic Valid until datetime entity
+├── datetime.py           # Dynamic Valid from & Valid until datetime entities
+├── text.py               # Dynamic Guest note text entity
 ├── diagnostics.py        # Secret-free HA diagnostics download
 ├── services.yaml         # Service schemas for create_link / revoke_link / reset_pin
 ├── brand/                # HA local integration icons (256x256, 512x512)

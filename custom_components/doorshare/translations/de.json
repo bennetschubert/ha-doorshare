@@ -113,8 +113,16 @@
       }
     },
     "datetime": {
+      "valid_from": {
+        "name": "Gültig ab"
+      },
       "valid_until": {
         "name": "Gültig bis"
+      }
+    },
+    "text": {
+      "note": {
+        "name": "Hinweis für den Gast"
       }
     }
   },
