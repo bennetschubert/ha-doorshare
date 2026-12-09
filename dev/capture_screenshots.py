@@ -2,22 +2,22 @@
 
 Usage:
     .venv/bin/python dev/capture_screenshots.py
+    .venv/bin/python dev/capture_screenshots.py --guest-only
 
-Guest page screenshots (light, dark, PIN setup) are captured directly from
-custom_components/doorshare/www/guest.html with mocked API responses so they
-work identically on any machine without needing HA credentials.
-
-If HA_DEV_USER and HA_DEV_PASS are set (e.g. in .env) and the local dev
-Home Assistant container is running on http://localhost:8123, this script also
-captures the Home Assistant Device page and Configure QR code dialog.
+Requires HA_DEV_USER and HA_DEV_PASS in .env (or environment) and the local
+dev Home Assistant container running on http://localhost:8123 so Home Assistant
+UI screenshots (device page + QR code dialog) are always captured alongside the
+guest page screenshots.
 """
 
 from __future__ import annotations
 
+import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import sys
 import threading
 from typing import Any
 
@@ -94,47 +94,23 @@ def capture_guest_screenshots() -> None:
         with sync_playwright() as p:
             browser = p.chromium.launch()
 
-            # 1. Guest Doors — Light mode
-            ctx = browser.new_context(
-                viewport={"width": 390, "height": 740},
-                device_scale_factor=2,
-                color_scheme="light",
-                locale="en-US",
-            )
-            page = ctx.new_page()
-            _mock_api(page, doors_payload, status=200)
-            page.goto(url, wait_until="networkidle")
-            page.wait_for_selector("#doorList button")
-            page.screenshot(path=str(OUT_DIR / "guest-doors-light.png"))
-            ctx.close()
-
-            # 2. Guest Doors — Dark mode
-            ctx = browser.new_context(
-                viewport={"width": 390, "height": 740},
-                device_scale_factor=2,
-                color_scheme="dark",
-                locale="en-US",
-            )
-            page = ctx.new_page()
-            _mock_api(page, doors_payload, status=200)
-            page.goto(url, wait_until="networkidle")
-            page.wait_for_selector("#doorList button")
-            page.screenshot(path=str(OUT_DIR / "guest-doors-dark.png"))
-            ctx.close()
-
-            # 3. Guest Self-Service PIN Setup — Light mode
-            ctx = browser.new_context(
-                viewport={"width": 390, "height": 740},
-                device_scale_factor=2,
-                color_scheme="light",
-                locale="en-US",
-            )
-            page = ctx.new_page()
-            _mock_api(page, pin_payload, status=401)
-            page.goto(url, wait_until="networkidle")
-            page.wait_for_selector("#pinForm")
-            page.screenshot(path=str(OUT_DIR / "guest-pin.png"))
-            ctx.close()
+            for filename, scheme, payload, status, selector in (
+                ("guest-doors-light.png", "light", doors_payload, 200, "#doorList button"),
+                ("guest-doors-dark.png", "dark", doors_payload, 200, "#doorList button"),
+                ("guest-pin.png", "light", pin_payload, 401, "#pinForm"),
+            ):
+                ctx = browser.new_context(
+                    viewport={"width": 390, "height": 740},
+                    device_scale_factor=2,
+                    color_scheme=scheme,
+                    locale="en-US",
+                )
+                page = ctx.new_page()
+                _mock_api(page, payload, status=status)
+                page.goto(url, wait_until="networkidle")
+                page.wait_for_selector(selector)
+                page.screenshot(path=str(OUT_DIR / filename))
+                ctx.close()
 
             browser.close()
     finally:
@@ -143,43 +119,107 @@ def capture_guest_screenshots() -> None:
     print("Saved guest screenshots to", OUT_DIR)
 
 
+def _login_ha(page: Page, username: str, password: str) -> None:
+    page.goto(
+        f"{HA_URL}/config/integrations/integration/doorshare",
+        wait_until="networkidle",
+    )
+    if "/auth/authorize" in page.url:
+        page.fill('input[name="username"]', username)
+        page.fill('input[name="password"]', password)
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/config/integrations/**", timeout=15000)
+        page.wait_for_load_state("networkidle")
+
+
 def capture_ha_screenshots(username: str, password: str) -> None:
-    """Capture Home Assistant Device page screenshot from the local dev instance."""
+    """Capture Home Assistant Device page and QR code dialog screenshots."""
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(
-            viewport={"width": 1100, "height": 820},
+            viewport={"width": 1180, "height": 840},
             device_scale_factor=2,
             color_scheme="light",
             locale="en-US",
         )
         page = ctx.new_page()
-        page.goto(f"{HA_URL}/config/integrations/integration/doorshare", wait_until="networkidle")
+        _login_ha(page, username, password)
+        page.wait_for_timeout(1200)
 
-        # Handle HA login screen if redirected
-        if "/auth/authorize" in page.url:
-            page.fill('input[name="username"]', username)
-            page.fill('input[name="password"]', password)
-            page.click('button[type="submit"], mwc-button, ha-button')
-            page.wait_for_url("**/config/integrations/**", timeout=15000)
+        # 1. Open Configure -> Manage active links -> Show link (QR code dialog)
+        configure_btn = page.get_by_role("button", name="Configure").or_(
+            page.get_by_role("button", name="Konfigurieren")
+        ).first
+        configure_btn.click()
+        page.wait_for_timeout(600)
 
+        manage_item = page.get_by_text("Manage active links").or_(
+            page.get_by_text("Aktive Links verwalten")
+        ).first
+        manage_item.click()
+        page.wait_for_timeout(600)
+
+        submit_btn = page.get_by_role("button", name="Submit").or_(
+            page.get_by_role("button", name="Absenden")
+        ).first
+        submit_btn.click()
+        page.get_by_text("Share link ready").or_(
+            page.get_by_text("Link bereit zum Teilen")
+        ).first.wait_for(timeout=10000)
+        page.wait_for_timeout(600)
+
+        page.screenshot(path=str(OUT_DIR / "ha-qr-code.png"))
+        print("Saved", OUT_DIR / "ha-qr-code.png")
+
+        # Navigate directly to the first DoorShare link device page
+        href = page.locator('a[href*="/config/devices/device/"]').first.get_attribute(
+            "href"
+        )
+        if not href:
+            raise RuntimeError("No active DoorShare link device found in HA")
+        page.goto(f"{HA_URL}{href}", wait_until="networkidle")
         page.wait_for_timeout(1500)
-        page.screenshot(path=str(OUT_DIR / "ha-integration.png"))
+        page.screenshot(path=str(OUT_DIR / "ha-device.png"))
+        print("Saved", OUT_DIR / "ha-device.png")
+
         browser.close()
-    print("Saved HA integration screenshot to", OUT_DIR / "ha-integration.png")
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Capture DoorShare docs screenshots.")
+    parser.add_argument(
+        "--guest-only",
+        action="store_true",
+        help="Capture only the offline guest page screenshots.",
+    )
+    args = parser.parse_args()
+
     capture_guest_screenshots()
+    if args.guest_only:
+        return
+
     dotenv = _load_dotenv()
     user = os.environ.get("HA_DEV_USER") or dotenv.get("HA_DEV_USER")
-    pw = os.environ.get("HA_DEV_PASS") or dotenv.get("HA_DEV_PASS")
-    if user and pw:
-        capture_ha_screenshots(user, pw)
-    else:
+    pw = (
+        os.environ.get("HA_DEV_PASSWORD")
+        or dotenv.get("HA_DEV_PASSWORD")
+        or os.environ.get("HA_DEV_PASS")
+        or dotenv.get("HA_DEV_PASS")
+    )
+    if not user or not pw:
         print(
-            "Skipping HA UI screenshot (set HA_DEV_USER and HA_DEV_PASS in .env to include it)."
+            "Error: HA_DEV_USER and HA_DEV_PASSWORD are required to capture Home Assistant UI screenshots.\n"
+            "Add them to your gitignored .env file:\n\n"
+            "  HA_DEV_USER=your_dev_username\n"
+            "  HA_DEV_PASSWORD=your_dev_password\n\n"
+            "Then re-run: .venv/bin/python dev/capture_screenshots.py\n"
+            "(Or pass --guest-only to capture only the guest page screenshots.)",
+            file=sys.stderr,
         )
+        sys.exit(1)
+
+    capture_ha_screenshots(user, pw)
 
 
 if __name__ == "__main__":

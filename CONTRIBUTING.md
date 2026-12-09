@@ -40,15 +40,27 @@ docker compose -f dev/docker-compose.yml up -d
   - Changes to Python files take effect after `docker compose -f dev/docker-compose.yml restart homeassistant`.
 
 ### 3. Regenerating Documentation Screenshots
-Screenshots in `assets/screenshots/` are generated automatically via Playwright ([dev/capture_screenshots.py](dev/capture_screenshots.py)) so they stay consistent whenever the guest UI changes:
+Screenshots in `assets/screenshots/` are generated automatically via Playwright ([dev/capture_screenshots.py](dev/capture_screenshots.py)) so they stay in sync with the UI:
 
 ```bash
 uv pip install --python .venv/bin/python playwright
 .venv/bin/playwright install chromium
+```
+
+Add your local dev Home Assistant credentials to the gitignored `.env` file:
+
+```dotenv
+HA_DEV_USER=your_dev_username
+HA_DEV_PASSWORD=your_dev_password
+```
+
+With the local dev container running (`docker compose -f dev/docker-compose.yml up -d`), run:
+
+```bash
 .venv/bin/python dev/capture_screenshots.py
 ```
 
-Guest page screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`) run completely offline against `www/guest.html` with mocked API responses. To also capture the Home Assistant UI screenshot from your running `dev/docker-compose.yml` container, add `HA_DEV_USER` and `HA_DEV_PASS` to your gitignored `.env` file before running the script.
+This regenerates both the guest mobile screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`) and the Home Assistant UI screenshots (`ha-qr-code.png`, `ha-device.png`). Pass `--guest-only` to regenerate only the offline guest screenshots.
 
 ## Repository Layout
 

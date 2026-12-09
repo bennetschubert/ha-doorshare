@@ -16,14 +16,6 @@
 
 ---
 
-<p align="center">
-  <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="230" />
-  &nbsp;&nbsp;
-  <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="230" />
-  &nbsp;&nbsp;
-  <img src="assets/screenshots/guest-pin.png" alt="Self-Service PIN Setup" width="230" />
-</p>
-
 ## Features
 
 - **No guest app or HA account**: Guests open a clean, frameless mobile web page (auto-localized in English & German, with automatic dark/light mode).
@@ -35,6 +27,18 @@
   - Each active link automatically creates an HA device with **Sensors** (`Status`, `Last used`, `Uses`) and reversible **Configuration** controls (`Enabled`, per-door `Allow …`, `Require PIN`, `Valid until`) — auto-cleaned when expired or revoked.
 - **Automation-ready**: Logs unlocks and blocked attempts to each link's **Logbook** and fires native HA events (`doorshare_door_opened`, `doorshare_pin_locked_out`, `doorshare_access_denied`).
 - **Admin-only services**: `doorshare.create_link` (returns `{ id, url, ... }`), `doorshare.revoke_link`, and `doorshare.reset_pin` — ideal for 1-tap Apple/Android Shortcuts.
+
+### Guest Experience
+
+Guests tap their link in any mobile browser—no app install or Home Assistant login required. The page adapts automatically to light/dark mode and browser language (`en`/`de`). For PIN-protected links (e.g., permanent neighbour keys), recipients choose their own 4–6 digit PIN on first open and get 1-tap unlocking on that device afterwards.
+
+<p align="center">
+  <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="225" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="225" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshots/guest-pin.png" alt="Self-Service PIN Setup" width="225" />
+</p>
 
 ## Installation (HACS)
 
@@ -61,6 +65,17 @@
 Open **Settings → Devices & Services → DoorShare → Configure**:
 - **Create new link**: Pick door(s), duration, optional label, and optional PIN → scan the **QR code** in person or copy the URL.
 - **Manage active links**: Re-show a link's QR/URL, reset a forgotten PIN, or revoke a link immediately.
+
+<p align="center">
+  <img src="assets/screenshots/ha-qr-code.png" alt="Share link ready with QR code in Home Assistant" width="680" />
+</p>
+
+### Managing Links as Native Home Assistant Devices
+Every active link appears as a native device under **DoorShare** with live **Sensors** (`Status`, `Last used`, `Uses`), reversible **Configuration** controls (`Enabled` to temporarily pause a link, per-door `Allow …` switches, `Require PIN`, `Valid until`), and its own **Activity / Logbook** feed. Expired or revoked links clean up their entities automatically.
+
+<p align="center">
+  <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="680" />
+</p>
 
 ### 1-Tap Sharing with Apple Shortcuts (iOS)
 Use the `doorshare.create_link` service (returns `{ id, url, label, doors, valid_until, pin_required }`):
