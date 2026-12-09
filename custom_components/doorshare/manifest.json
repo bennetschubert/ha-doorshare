@@ -1,6 +1,7 @@
 {
   "domain": "doorshare",
   "name": "DoorShare",
+  "categories": ["security_safety.locks_access"],
   "codeowners": ["@bennetschubert"],
   "config_flow": true,
   "dependencies": ["http"],
