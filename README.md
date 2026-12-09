@@ -16,6 +16,14 @@
 
 ---
 
+## Why DoorShare?
+
+Let people into your building or home **without** handing out spare keys, installing apps, or creating Home Assistant accounts:
+
+- **Delivery drivers & couriers**: Share a **15-minute** link scoped to the building buzzer only—expires automatically.
+- **Friends & visiting family**: Grant building + flat door access for **today**, a **weekend**, or a custom date range.
+- **Neighbours, cleaners & pet sitters**: Issue individual **permanent** links (optionally protected by a self-service PIN), pause them anytime with a single `Enabled` switch, or revoke one person's link without affecting anyone else.
+
 ## How It Works
 
 1. **Create a link in Home Assistant** — pick which door(s) to share, how long it stays valid (`15m`, `1h`, `Today`, `Weekend`, `Permanent`, or `Custom`), and optionally require a PIN.
