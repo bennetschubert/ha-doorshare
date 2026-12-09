@@ -345,3 +345,28 @@ def test_device_hashes_capped_at_max_trusted_devices() -> None:
     assert len(link.device_hashes) == 10
     assert reg.inspect(link.token, device_cookie=first).status == "pin_required"
     assert reg.inspect(link.token, device_cookie=cookies[-1]).ok is True
+
+
+def test_create_link_with_preset_pin() -> None:
+    clock = FakeClock()
+    reg = LinkRegistry(clock=clock)
+
+    with pytest.raises(ValueError, match="PIN must be 4 to 6 digits"):
+        reg.create_link(doors=["button.building_entrance"], pin="12")
+
+    # Setting a PIN automatically enables pin_required and sets pin_state="set"
+    link = reg.create_link(
+        label="Airbnb Guest",
+        doors=["button.building_entrance"],
+        pin="9876",
+    )
+    assert link.pin_required is True
+    assert link.pin_state == "set"
+    assert link.pin_hash is not None and "9876" not in link.pin_hash
+    assert reg.inspect(link.token).status == "pin_required"
+
+    verified = reg.verify_pin(link.token, "9876")
+    assert verified.ok and verified.device_cookie is not None
+    assert reg.authorize_open(
+        link.token, "button.building_entrance", device_cookie=verified.device_cookie
+    ).ok

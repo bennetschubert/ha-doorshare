@@ -34,7 +34,8 @@
           "doors": "Doors",
           "duration": "Duration",
           "label": "Guest label (optional, e.g. DHL, Sarah)",
-          "pin_required": "Require self-service PIN (recommended for permanent links)"
+          "pin_required": "Require PIN (leave PIN empty so recipient chooses one on first open)",
+          "pin": "Initial PIN (optional, 4–6 digits)"
         }
       },
       "create_link_custom": {
@@ -72,7 +73,8 @@
       "no_doors_selected": "Please select at least one door entity.",
       "invalid_time_range": "End time must be after start time.",
       "link_not_found": "Link not found.",
-      "pin_not_enabled": "This link does not have PIN protection enabled."
+      "pin_not_enabled": "This link does not have PIN protection enabled.",
+      "invalid_pin_format": "PIN must be 4 to 6 digits."
     },
     "abort": {
       "done": "Done.",

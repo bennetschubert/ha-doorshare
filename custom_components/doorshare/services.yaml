@@ -49,6 +49,11 @@ create_link:
       description: Override whether the recipient must set a 4-6 digit self-service PIN on first open.
       selector:
         boolean:
+    pin:
+      name: Initial PIN (optional)
+      description: Optional 4-6 digit PIN to pre-set on the link (automatically enables PIN protection; leave empty for self-service setup).
+      selector:
+        text:
 
 revoke_link:
   name: Revoke share link

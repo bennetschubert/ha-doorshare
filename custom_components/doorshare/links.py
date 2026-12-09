@@ -304,6 +304,7 @@ class LinkRegistry:
         valid_until: datetime | None = None,
         valid_from: datetime | None = None,
         pin_required: bool = False,
+        pin: str | None = None,
     ) -> ShareLink:
         """Create and store a new ShareLink."""
         clean_doors = list(dict.fromkeys(d.strip() for d in doors if d.strip()))
@@ -316,6 +317,14 @@ class LinkRegistry:
         if end is not None and end <= start:
             raise ValueError("valid_until must be after valid_from")
 
+        clean_pin = pin.strip() if isinstance(pin, str) else ""
+        pin_hash: str | None = None
+        if clean_pin:
+            if not _is_valid_pin_format(clean_pin):
+                raise ValueError("PIN must be 4 to 6 digits")
+            pin_required = True
+            pin_hash = _hash_pin(clean_pin)
+
         clean_label = label.strip() or "Guest"
         link = ShareLink(
             id=secrets.token_hex(8),
@@ -326,6 +335,7 @@ class LinkRegistry:
             valid_from=start,
             valid_until=end,
             pin_required=pin_required,
+            pin_hash=pin_hash,
         )
         self._links[link.id] = link
         return link

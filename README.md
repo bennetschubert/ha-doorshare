@@ -76,7 +76,7 @@ Open **Settings → Devices & Services → DoorShare → Configure → Create ne
 ### 2. What Your Guest Sees When Opening the Link
 Opening that link in any mobile browser goes straight to a clean, frameless door opener scoped strictly to the doors you selected—no app, no login, and **no PIN required by default**. It adapts automatically to light/dark mode and browser language (`en`/`de`).
 
-If you want extra protection (for example on permanent neighbour links), you can **optionally** enable **Require PIN** when creating a link: the recipient chooses their own 4–6 digit PIN on first open and gets 1-tap access on that device afterwards, while anyone else opening a forwarded link is blocked by the PIN.
+If you want extra protection (for example on permanent neighbour links), you can **optionally** protect a link with a 4–6 digit PIN: either pre-set a PIN when creating the link, or enable **Require PIN** and leave the PIN empty so the recipient chooses their own on first open. Trusted devices get 1-tap access afterwards, while anyone else opening a forwarded link is blocked by the PIN.
 
 | **Open Doors (Dark Mode)** | **Automatic Light Mode** | **Optional: Set PIN (First Open)** | **Optional: Enter PIN (New Device)** |
 | :---: | :---: | :---: | :---: |

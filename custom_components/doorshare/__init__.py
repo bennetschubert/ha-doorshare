@@ -321,6 +321,7 @@ def _register_services(hass: HomeAssistant) -> None:
                 valid_from=valid_from,
                 valid_until=valid_until,
                 pin_required=pin_required,
+                pin=call.data.get("pin"),
             )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
@@ -365,6 +366,7 @@ def _register_services(hass: HomeAssistant) -> None:
                 vol.Optional("valid_until"): str,
                 vol.Optional("permanent", default=False): bool,
                 vol.Optional("pin_required"): bool,
+                vol.Optional("pin"): str,
             }
         ),
         supports_response=SupportsResponse.ONLY,

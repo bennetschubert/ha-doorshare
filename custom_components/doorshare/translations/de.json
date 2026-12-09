@@ -34,7 +34,8 @@
           "doors": "Türen",
           "duration": "Gültigkeit",
           "label": "Bezeichnung / Gast (optional, z. B. DHL, Sarah)",
-          "pin_required": "PIN-Schutz aktivieren (Gast legt PIN selbst fest, ideal für Nachbarn)"
+          "pin_required": "PIN-Schutz aktivieren (PIN leer lassen, damit der Gast sie selbst festlegt)",
+          "pin": "Start-PIN (optional, 4–6 Ziffern)"
         }
       },
       "create_link_custom": {
@@ -72,7 +73,8 @@
       "no_doors_selected": "Bitte wähle mindestens eine Tür-Entität aus.",
       "invalid_time_range": "Das Enddatum muss nach dem Startdatum liegen.",
       "link_not_found": "Link wurde nicht gefunden.",
-      "pin_not_enabled": "Für diesen Link ist kein PIN-Schutz aktiviert."
+      "pin_not_enabled": "Für diesen Link ist kein PIN-Schutz aktiviert.",
+      "invalid_pin_format": "Die PIN muss 4 bis 6 Ziffern lang sein."
     },
     "abort": {
       "done": "Fertig.",

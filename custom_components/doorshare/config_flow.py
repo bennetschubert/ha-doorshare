@@ -181,15 +181,22 @@ class DoorShareOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             selected_doors = list(user_input.get("doors", []))
+            raw_pin = str(user_input.get("pin", "")).strip()
             if not selected_doors:
                 errors["doors"] = "no_doors_selected"
+            elif raw_pin and (
+                not (4 <= len(raw_pin) <= 6 and raw_pin.isascii() and raw_pin.isdigit())
+            ):
+                errors["pin"] = "invalid_pin_format"
             else:
                 duration = str(user_input.get("duration", "15m"))
                 if duration == "custom":
                     self._draft = {
                         "doors": selected_doors,
                         "label": str(user_input.get("label", "")).strip() or "Guest",
-                        "pin_required": bool(user_input.get("pin_required", False)),
+                        "pin_required": bool(user_input.get("pin_required", False))
+                        or bool(raw_pin),
+                        "pin": raw_pin or None,
                     }
                     return await self.async_step_create_link_custom()
 
@@ -201,6 +208,7 @@ class DoorShareOptionsFlow(OptionsFlow):
                     valid_from=valid_from,
                     valid_until=valid_until,
                     pin_required=bool(user_input.get("pin_required", False)),
+                    pin=raw_pin or None,
                 )
                 self._shown_link = link
                 return await self.async_step_show_link()
@@ -226,6 +234,9 @@ class DoorShareOptionsFlow(OptionsFlow):
                     TextSelectorConfig(type=TextSelectorType.TEXT)
                 ),
                 vol.Optional("pin_required", default=False): BooleanSelector(),
+                vol.Optional("pin", default=""): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
             }
         )
         return self.async_show_form(
@@ -253,6 +264,7 @@ class DoorShareOptionsFlow(OptionsFlow):
                         valid_from=valid_from,
                         valid_until=valid_until,
                         pin_required=self._draft["pin_required"],
+                        pin=self._draft.get("pin"),
                     )
                 except ValueError:
                     errors["valid_until"] = "invalid_time_range"
