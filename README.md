@@ -16,6 +16,14 @@
 
 ---
 
+<p align="center">
+  <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="230" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="230" />
+  &nbsp;&nbsp;
+  <img src="assets/screenshots/guest-pin.png" alt="Self-Service PIN Setup" width="230" />
+</p>
+
 ## Features
 
 - **No guest app or HA account**: Guests open a clean, frameless mobile web page (auto-localized in English & German, with automatic dark/light mode).

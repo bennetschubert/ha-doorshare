@@ -39,6 +39,17 @@ docker compose -f dev/docker-compose.yml up -d
   - Changes to `www/guest.html` are live immediately on browser reload (no restart).
   - Changes to Python files take effect after `docker compose -f dev/docker-compose.yml restart homeassistant`.
 
+### 3. Regenerating Documentation Screenshots
+Screenshots in `assets/screenshots/` are generated automatically via Playwright ([dev/capture_screenshots.py](dev/capture_screenshots.py)) so they stay consistent whenever the guest UI changes:
+
+```bash
+uv pip install --python .venv/bin/python playwright
+.venv/bin/playwright install chromium
+.venv/bin/python dev/capture_screenshots.py
+```
+
+Guest page screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`) run completely offline against `www/guest.html` with mocked API responses. To also capture the Home Assistant UI screenshot from your running `dev/docker-compose.yml` container, add `HA_DEV_USER` and `HA_DEV_PASS` to your gitignored `.env` file before running the script.
+
 ## Repository Layout
 
 ```text
