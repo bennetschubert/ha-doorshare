@@ -1,4 +1,4 @@
-"""Switch platform: per-door access & Require PIN config switches per link."""
+"""Switch platform: Enabled, Require PIN, and per-door config switches."""
 
 from __future__ import annotations
 
@@ -13,14 +13,15 @@ from .links import ShareLink
 from .sensor import build_link_device_info
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+    from . import DoorShareConfigEntry
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: DoorShareConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up DoorShare configuration switches for each active link."""
@@ -70,7 +71,9 @@ class _BaseLinkSwitch(SwitchEntity):
     _attr_entity_category = EntityCategory.CONFIG
     _attr_should_poll = False
 
-    def __init__(self, entry: ConfigEntry, link: ShareLink, suffix: str) -> None:
+    def __init__(
+        self, entry: DoorShareConfigEntry, link: ShareLink, suffix: str
+    ) -> None:
         self._entry = entry
         self._link = link
         self._attr_unique_id = f"{link.id}_{suffix}"
@@ -86,10 +89,10 @@ class _BaseLinkSwitch(SwitchEntity):
 class DoorShareEnabledSwitch(_BaseLinkSwitch):
     """Temporarily enable or disable a link without revoking it."""
 
-    _attr_name = "Enabled"
+    _attr_translation_key = "enabled"
     _attr_icon = "mdi:key-chain"
 
-    def __init__(self, entry: ConfigEntry, link: ShareLink) -> None:
+    def __init__(self, entry: DoorShareConfigEntry, link: ShareLink) -> None:
         super().__init__(entry, link, "enabled")
 
     @property
@@ -106,10 +109,10 @@ class DoorShareEnabledSwitch(_BaseLinkSwitch):
 class DoorSharePinRequiredSwitch(_BaseLinkSwitch):
     """Toggle self-service PIN protection for a link."""
 
-    _attr_name = "Require PIN"
+    _attr_translation_key = "pin_required"
     _attr_icon = "mdi:dialpad"
 
-    def __init__(self, entry: ConfigEntry, link: ShareLink) -> None:
+    def __init__(self, entry: DoorShareConfigEntry, link: ShareLink) -> None:
         super().__init__(entry, link, "pin_required")
 
     @property
@@ -130,11 +133,12 @@ class DoorSharePinRequiredSwitch(_BaseLinkSwitch):
 class DoorShareDoorSwitch(_BaseLinkSwitch):
     """Toggle whether a specific door is allowed for a link."""
 
+    _attr_translation_key = "allow_door"
     _attr_icon = "mdi:door-open"
 
     def __init__(
         self,
-        entry: ConfigEntry,
+        entry: DoorShareConfigEntry,
         link: ShareLink,
         door_entity_id: str,
         door_name: str,
@@ -142,7 +146,7 @@ class DoorShareDoorSwitch(_BaseLinkSwitch):
         safe_key = door_entity_id.replace(".", "_")
         super().__init__(entry, link, f"door_{safe_key}")
         self._door_entity_id = door_entity_id
-        self._attr_name = f"Allow {door_name}"
+        self._attr_translation_placeholders = {"door": door_name}
 
     @property
     def is_on(self) -> bool:

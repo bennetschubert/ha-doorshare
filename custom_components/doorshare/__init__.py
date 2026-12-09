@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
+    type DoorShareConfigEntry = ConfigEntry[DoorShareRuntimeData]
+
 _LOGGER = logging.getLogger(__name__)
 
 LOCK_FEATURE_OPEN = 1  # LockEntityFeature.OPEN bitmask
@@ -117,13 +119,13 @@ def resolve_base_url(hass: HomeAssistant, entry: ConfigEntry) -> str:
         return configured
 
     try:
-        return get_url(hass, prefer_external=True).rstrip("/")
+        return str(get_url(hass, prefer_external=True)).rstrip("/")
     except NoURLAvailableError:
         pass
 
     for candidate in (hass.config.external_url, hass.config.internal_url):
         if candidate:
-            return candidate.rstrip("/")
+            return str(candidate).rstrip("/")
 
     port = getattr(getattr(hass, "http", None), "server_port", 8123) or 8123
     return f"http://localhost:{port}"
@@ -275,7 +277,8 @@ def _register_services(hass: HomeAssistant) -> None:
             raise HomeAssistantError(f"Invalid datetime format: {value}")
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=dt_util.get_default_time_zone())
-        return parsed.astimezone(UTC)
+        result: datetime = parsed.astimezone(UTC)
+        return result
 
     async def handle_create_link(call: ServiceCall) -> dict[str, Any]:
         await _require_admin(call)
@@ -385,7 +388,9 @@ def _register_services(hass: HomeAssistant) -> None:
     )
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: DoorShareConfigEntry
+) -> bool:
     """Set up DoorShare from a config entry."""
     from homeassistant.helpers import (
         device_registry as dr,
@@ -459,12 +464,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _async_update_listener(
-    hass: HomeAssistant, entry: ConfigEntry
+    hass: HomeAssistant, entry: DoorShareConfigEntry
 ) -> None:
     """Reload DoorShare when options are updated."""
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(
+    hass: HomeAssistant, entry: DoorShareConfigEntry
+) -> bool:
     """Unload a DoorShare config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    return bool(await hass.config_entries.async_unload_platforms(entry, PLATFORMS))

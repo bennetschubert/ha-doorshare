@@ -13,14 +13,15 @@ from .links import ShareLink
 from .sensor import build_link_device_info
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+    from . import DoorShareConfigEntry
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: DoorShareConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up 'Valid until' datetime entities for active links."""
@@ -55,12 +56,12 @@ class DoorShareValidUntilDateTime(DateTimeEntity):
     """Editable expiration timestamp for a DoorShare link (None = permanent)."""
 
     _attr_has_entity_name = True
-    _attr_name = "Valid until"
+    _attr_translation_key = "valid_until"
     _attr_icon = "mdi:calendar-clock"
     _attr_entity_category = EntityCategory.CONFIG
     _attr_should_poll = False
 
-    def __init__(self, entry: ConfigEntry, link: ShareLink) -> None:
+    def __init__(self, entry: DoorShareConfigEntry, link: ShareLink) -> None:
         self._entry = entry
         self._link = link
         self._attr_unique_id = f"{link.id}_valid_until"

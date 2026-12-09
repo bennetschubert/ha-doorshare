@@ -15,9 +15,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install test & lint tools
-        run: pip install pytest ruff
+        run: pip install pytest ruff mypy
       - name: Lint (ruff)
         run: ruff check .
+      - name: Type check (mypy)
+        run: mypy
       - name: Run unit tests (pytest)
         run: pytest -v
 

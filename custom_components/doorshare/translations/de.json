@@ -83,6 +83,40 @@
       "pin_reset": "PIN wurde zurückgesetzt. Der Empfänger kann beim nächsten Öffnen eine neue PIN festlegen."
     }
   },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "active": "Aktiv",
+          "scheduled": "Geplant",
+          "disabled": "Deaktiviert"
+        }
+      },
+      "last_used": {
+        "name": "Zuletzt genutzt"
+      },
+      "uses": {
+        "name": "Nutzungen"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Aktiviert"
+      },
+      "pin_required": {
+        "name": "PIN erforderlich"
+      },
+      "allow_door": {
+        "name": "{door} erlauben"
+      }
+    },
+    "datetime": {
+      "valid_until": {
+        "name": "Gültig bis"
+      }
+    }
+  },
   "selector": {
     "duration": {
       "options": {

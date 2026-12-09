@@ -141,6 +141,18 @@ Because the guest page (`/doorshare#<token>`) and API (`/api/doorshare`) are ser
 - **Cryptography & brute-force protection**: 192-bit random tokens, `scrypt` salted PIN hashes, SHA-256 device cookie hashes, constant-time comparisons, 5-attempt / 15-minute per-link PIN lockout, and secondary per-IP rate limiting.
 - **Browser hardening**: `HttpOnly; SameSite=Strict` (+ `Secure` over HTTPS) cookies, `Sec-Fetch-Site` / `Origin` checks, strict CSP (`frame-ancestors 'none'`), and `Referrer-Policy: no-referrer`.
 
+## Troubleshooting
+
+- **Guest link shows "Connection Error" or doesn't load on mobile data**: Verify your Home Assistant instance is reachable remotely over HTTPS (Nabu Casa, Cloudflare Tunnel, or reverse proxy) and that **Public base URL** (if set manually in *Configure → Integration settings*) matches that URL.
+- **Guest sees "Link Unavailable"**: The link is either expired, disabled via its `Enabled` switch, or revoked. Check the link's **Activity / Logbook** or Home Assistant's global Logbook for `Blocked attempt on …`.
+- **Recipient forgot their PIN**: Open **Configure → Manage active links**, pick the link, and select **Reset PIN** (they can choose a new PIN on next open).
+- **Reporting a bug**: Go to **Settings → Devices & Services → DoorShare → ⋮ → Download diagnostics** to attach a secret-free diagnostics snapshot (tokens, PIN hashes, and cookies are never included).
+
+## Removal
+
+1. Go to **Settings → Devices & Services → DoorShare → ⋮ → Delete** (this removes the integration and all link devices/entities).
+2. In **HACS**, remove **DoorShare** and restart Home Assistant.
+
 ## Contributing
 
 Contributions are very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the fast local development setup (`pytest`, `ruff`, Playwright screenshots, and the single-container HA Docker harness).

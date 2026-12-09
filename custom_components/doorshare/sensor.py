@@ -16,9 +16,10 @@ from .const import DOMAIN
 from .links import ShareLink
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+    from . import DoorShareConfigEntry
 
 
 def build_link_device_info(link: ShareLink) -> DeviceInfo:
@@ -33,7 +34,7 @@ def build_link_device_info(link: ShareLink) -> DeviceInfo:
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: DoorShareConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up DoorShare link sensors with dynamic add/refresh."""
@@ -88,10 +89,12 @@ class _BaseLinkSensor(SensorEntity):
 
 
 class DoorShareStatusSensor(_BaseLinkSensor):
-    """Shows whether the link is active or scheduled."""
+    """Shows whether the link is active, scheduled, or disabled."""
 
-    _attr_name = "Status"
+    _attr_translation_key = "status"
     _attr_icon = "mdi:key-variant"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["active", "scheduled", "disabled"]
 
     def __init__(self, link: ShareLink) -> None:
         super().__init__(link, "status")
@@ -125,7 +128,7 @@ class DoorShareStatusSensor(_BaseLinkSensor):
 class DoorShareLastUsedSensor(_BaseLinkSensor):
     """Shows when the link was last used to open a door."""
 
-    _attr_name = "Last used"
+    _attr_translation_key = "last_used"
     _attr_icon = "mdi:clock-outline"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
@@ -141,7 +144,7 @@ class DoorShareLastUsedSensor(_BaseLinkSensor):
 class DoorShareUseCountSensor(_BaseLinkSensor):
     """Shows how many times the link has opened a door."""
 
-    _attr_name = "Uses"
+    _attr_translation_key = "uses"
     _attr_icon = "mdi:counter"
     _attr_state_class = SensorStateClass.TOTAL_INCREASING
 

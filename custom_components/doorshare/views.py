@@ -77,6 +77,7 @@ async def process_guest_api(
     on_alert: Callable[[ShareLink], Awaitable[None]],
     on_denied: Callable[[ShareLink, str], Awaitable[None]] | None = None,
     on_save: Callable[[], Awaitable[None]],
+    run_blocking: Callable[..., Awaitable[Any]] | None = None,
 ) -> ApiResponse:
     """Process a POST /api/doorshare request."""
     if not is_same_origin(headers, host):
@@ -106,12 +107,22 @@ async def process_guest_api(
         result = registry.inspect(token, device_cookie=device_cookie)
     elif action == "set_pin":
         pin = body.get("pin", "")
-        result = registry.set_pin(token, pin if isinstance(pin, str) else "")
+        pin_str = pin if isinstance(pin, str) else ""
+        result = (
+            await run_blocking(registry.set_pin, token, pin_str)
+            if run_blocking is not None
+            else registry.set_pin(token, pin_str)
+        )
         if result.ok:
             await on_save()
     elif action == "verify_pin":
         pin = body.get("pin", "")
-        result = registry.verify_pin(token, pin if isinstance(pin, str) else "")
+        pin_str = pin if isinstance(pin, str) else ""
+        result = (
+            await run_blocking(registry.verify_pin, token, pin_str)
+            if run_blocking is not None
+            else registry.verify_pin(token, pin_str)
+        )
         if result.alert_owner and result.link is not None:
             await on_alert(result.link)
         if result.ok or result.status in ("invalid_pin", "locked_out"):
@@ -307,6 +318,7 @@ def register_views(hass: HomeAssistant) -> None:
                 on_alert=_on_alert,
                 on_denied=_on_denied,
                 on_save=_on_save,
+                run_blocking=hass.async_add_executor_job,
             )
 
             response = web.json_response(

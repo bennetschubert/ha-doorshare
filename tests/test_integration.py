@@ -1,0 +1,165 @@
+"""Tests for diagnostics redaction, door triggering, and non-blocking executor use."""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+import json
+from typing import Any
+
+import pytest
+
+from custom_components.doorshare import LOCK_FEATURE_OPEN, async_trigger_door
+from custom_components.doorshare.const import CONF_BASE_URL, CONF_DOORS
+from custom_components.doorshare.diagnostics import build_diagnostics_data
+from custom_components.doorshare.links import IpRateLimiter, LinkRegistry, ShareLink
+from custom_components.doorshare.views import process_guest_api
+
+
+@dataclass
+class _FakeState:
+    attributes: dict[str, Any] = field(default_factory=dict)
+
+
+class _FakeStates:
+    def __init__(self, states: dict[str, _FakeState]) -> None:
+        self._states = states
+
+    def get(self, entity_id: str) -> _FakeState | None:
+        return self._states.get(entity_id)
+
+
+class _FakeServices:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str, dict[str, Any]]] = []
+
+    async def async_call(
+        self,
+        domain: str,
+        service: str,
+        service_data: dict[str, Any],
+        blocking: bool = False,
+    ) -> None:
+        self.calls.append((domain, service, service_data))
+
+
+class _FakeHass:
+    def __init__(self, states: dict[str, _FakeState]) -> None:
+        self.states = _FakeStates(states)
+        self.services = _FakeServices()
+
+
+def test_diagnostics_never_exposes_secrets() -> None:
+    now = datetime(2026, 12, 9, 12, 0, 0, tzinfo=UTC)
+    reg = LinkRegistry(clock=lambda: now)
+    link = reg.create_link(
+        label="Neighbour - Sarah",
+        doors=["switch.building_entrance"],
+        pin="4321",
+    )
+    cookie = reg.verify_pin(link.token, "4321").device_cookie
+    assert cookie is not None
+
+    diag = build_diagnostics_data(
+        {
+            CONF_DOORS: ["switch.building_entrance"],
+            CONF_BASE_URL: "https://secret.ui.nabu.casa",
+        },
+        reg,
+    )
+    serialized = json.dumps(diag)
+
+    assert diag["active_link_count"] == 1
+    assert diag["custom_base_url_configured"] is True
+    assert diag["active_links"][0]["trusted_device_count"] == 1
+    assert link.token not in serialized
+    assert cookie not in serialized
+    assert link.pin_hash is not None and link.pin_hash not in serialized
+    assert "secret.ui.nabu.casa" not in serialized
+
+
+def test_async_trigger_door_dispatches_all_supported_domains() -> None:
+    hass = _FakeHass(
+        {
+            "lock.with_open": _FakeState({"supported_features": LOCK_FEATURE_OPEN}),
+            "lock.unlock_only": _FakeState({"supported_features": 0}),
+        }
+    )
+
+    asyncio.run(async_trigger_door(hass, "button.buzzer"))
+    asyncio.run(async_trigger_door(hass, "switch.esphome_unlock"))
+    asyncio.run(async_trigger_door(hass, "script.open_gate"))
+    asyncio.run(async_trigger_door(hass, "lock.with_open"))
+    asyncio.run(async_trigger_door(hass, "lock.unlock_only"))
+
+    assert hass.services.calls == [
+        ("button", "press", {"entity_id": "button.buzzer"}),
+        ("switch", "turn_on", {"entity_id": "switch.esphome_unlock"}),
+        ("script", "turn_on", {"entity_id": "script.open_gate"}),
+        ("lock", "open", {"entity_id": "lock.with_open"}),
+        ("lock", "unlock", {"entity_id": "lock.unlock_only"}),
+    ]
+
+    with pytest.raises(ValueError, match="Unsupported door entity domain"):
+        asyncio.run(async_trigger_door(hass, "light.hallway"))
+
+
+def test_pin_operations_use_non_blocking_executor() -> None:
+    now = datetime(2026, 12, 9, 12, 0, 0, tzinfo=UTC)
+    reg = LinkRegistry(clock=lambda: now)
+    lim = IpRateLimiter(clock=lambda: now)
+    link = reg.create_link(
+        label="Sarah", doors=["button.building_entrance"], pin_required=True
+    )
+    executor_calls: list[str] = []
+
+    async def fake_executor(func: Any, *args: Any) -> Any:
+        executor_calls.append(func.__name__)
+        return func(*args)
+
+    async def noop_open(item: ShareLink, door: str) -> None:
+        pass
+
+    async def noop_alert(item: ShareLink) -> None:
+        pass
+
+    async def noop_save() -> None:
+        pass
+
+    res1 = asyncio.run(
+        process_guest_api(
+            headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8123"},
+            host="localhost:8123",
+            client_ip="10.0.0.1",
+            device_cookie=None,
+            body={"action": "set_pin", "token": link.token, "pin": "2468"},
+            registry=reg,
+            rate_limiter=lim,
+            resolve_doors=lambda ids: [{"entity_id": d, "name": d} for d in ids],
+            on_open=noop_open,
+            on_alert=noop_alert,
+            on_save=noop_save,
+            run_blocking=fake_executor,
+        )
+    )
+    assert res1.status == 200
+
+    res2 = asyncio.run(
+        process_guest_api(
+            headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8123"},
+            host="localhost:8123",
+            client_ip="10.0.0.1",
+            device_cookie=None,
+            body={"action": "verify_pin", "token": link.token, "pin": "2468"},
+            registry=reg,
+            rate_limiter=lim,
+            resolve_doors=lambda ids: [{"entity_id": d, "name": d} for d in ids],
+            on_open=noop_open,
+            on_alert=noop_alert,
+            on_save=noop_save,
+            run_blocking=fake_executor,
+        )
+    )
+    assert res2.status == 200
+    assert executor_calls == ["set_pin", "verify_pin"]

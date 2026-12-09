@@ -83,6 +83,40 @@
       "pin_reset": "PIN has been reset. The recipient can set a new PIN on next open."
     }
   },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "active": "Active",
+          "scheduled": "Scheduled",
+          "disabled": "Disabled"
+        }
+      },
+      "last_used": {
+        "name": "Last used"
+      },
+      "uses": {
+        "name": "Uses"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Enabled"
+      },
+      "pin_required": {
+        "name": "Require PIN"
+      },
+      "allow_door": {
+        "name": "Allow {door}"
+      }
+    },
+    "datetime": {
+      "valid_until": {
+        "name": "Valid until"
+      }
+    }
+  },
   "selector": {
     "duration": {
       "options": {

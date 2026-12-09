@@ -89,14 +89,15 @@ def _parse_local_datetime(value: str | None) -> datetime | None:
         return None
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=dt_util.get_default_time_zone())
-    return parsed.astimezone(UTC)
+    result: datetime = parsed.astimezone(UTC)
+    return result
 
 
 def _format_expiry(link: ShareLink) -> str:
     if link.valid_until is None:
         return "Permanent"
     local_end = dt_util.as_local(link.valid_until)
-    return local_end.strftime("%Y-%m-%d %H:%M")
+    return str(local_end.strftime("%Y-%m-%d %H:%M"))
 
 
 def _make_qr_markdown(url: str) -> str:
@@ -111,7 +112,7 @@ def _make_qr_markdown(url: str) -> str:
     return f"![QR Code]({uri})"
 
 
-class DoorShareConfigFlow(ConfigFlow, domain=DOMAIN):
+class DoorShareConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
     """Handle initial setup of DoorShare."""
 
     VERSION = 1

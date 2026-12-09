@@ -10,14 +10,14 @@ Core link/PIN/cookie/rate-limit logic ([links.py](custom_components/doorshare/li
 Set up a local virtual environment once (with `uv` or standard `python3 -m venv`):
 
 ```bash
-uv venv .venv && uv pip install --python .venv/bin/python pytest ruff
-# or: python3 -m venv .venv && .venv/bin/pip install pytest ruff
+uv venv .venv && uv pip install --python .venv/bin/python pytest ruff mypy
+# or: python3 -m venv .venv && .venv/bin/pip install pytest ruff mypy
 ```
 
 Run the exact same checks as CI before pushing:
 
 ```bash
-.venv/bin/ruff check . && .venv/bin/pytest -v
+.venv/bin/ruff check . && .venv/bin/mypy && .venv/bin/pytest -v
 ```
 
 To auto-fix formatting/import-sorting issues:
@@ -85,9 +85,9 @@ custom_components/doorshare/
 
 - Keep `links.py` and `process_guest_api` free of Home Assistant runtime imports so Tier-1 `pytest` stays instant.
 - Never expose raw link tokens or URLs in Home Assistant entity state attributes.
-- Run `.venv/bin/ruff check . && .venv/bin/pytest -v` before opening a PR.
+- Run `.venv/bin/ruff check . && .venv/bin/mypy && .venv/bin/pytest -v` before opening a PR.
 - If your change updates the guest page or config flow UI, refresh screenshots with `.venv/bin/python dev/capture_screenshots.py`.
-- CI automatically runs `pytest`, `ruff`, `hassfest`, and `hacs/action` on every PR.
+- CI automatically runs `pytest`, `ruff`, `mypy`, `hassfest`, and `hacs/action` on every PR.
 
 ## Releasing (Maintainers)
 
