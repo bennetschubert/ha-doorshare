@@ -65,7 +65,7 @@ def test_time_limited_and_scheduled_links() -> None:
     )
 
     # Visible to owner in active list, but not yet usable by guest
-    assert [l.id for l in reg.list_links()] == [link.id]
+    assert [item.id for item in reg.list_links()] == [link.id]
     assert reg.inspect(link.token).status == "invalid_or_expired"
 
     # Advance into valid window
@@ -322,7 +322,7 @@ def test_temporary_disable_and_reenable_preserves_pin_and_cookie() -> None:
     assert reg.authorize_open(
         link.token, "button.building_entrance", device_cookie=cookie
     ).status == "invalid_or_expired"
-    assert [l.id for l in reg.list_links()] == [link.id]
+    assert [item.id for item in reg.list_links()] == [link.id]
 
     # Re-enable -> same PIN & device cookie still work immediately
     assert reg.set_enabled(link.id, True) is True

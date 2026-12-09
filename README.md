@@ -1,154 +1,97 @@
 <p align="center">
-  <img src="assets/logo.svg" alt="DoorShare Logo" width="90" />
+  <img src="assets/logo.svg" alt="DoorShare Logo" width="88" />
 </p>
 
-# DoorShare (for Home Assistant)
+<h1 align="center">DoorShare</h1>
 
-A simple way to share temporary or permanent, scoped access to door locks managed by Home Assistant (e.g., building entrance and/or flat door) with friends, family, neighbours, or delivery drivers via a link.
+<p align="center">
+  Share temporary or permanent scoped access to your Home Assistant door locks via a link — no guest app or login required.
+</p>
 
-## Core Goal
+<p align="center">
+  <a href="https://github.com/bennetschubert/ha-doorshare/actions/workflows/ci.yml"><img src="https://github.com/bennetschubert/ha-doorshare/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/bennetschubert/ha-doorshare/releases"><img src="https://img.shields.io/github/v/release/bennetschubert/ha-doorshare" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/bennetschubert/ha-doorshare" alt="License" /></a>
+</p>
 
-Make both **creating/sharing** a link and **using** it as simple and frictionless as possible—no app installs or Home Assistant accounts required for guests, and **only one piece to build and maintain**.
+---
 
-## Use Cases
+## Features
 
-- **Delivery driver**: Short-lived access (e.g., 15 minutes) to the building entrance buzzer only, with push notification.
-- **Friends / Family**: Time-boxed access (e.g., today or a weekend) to the building entrance and optionally the flat smart lock.
-- **Neighbours**: Permanent (until manually revoked), individual links scoped strictly to the **building entrance only**—bookmarkable to their phone's Home Screen, with optional silent logging (no push notification spam).
+- **No guest app or HA account**: Guests open a clean, frameless mobile web page (auto-localized in English & German, with automatic dark/light mode).
+- **Flexible link lifetimes**: Quick presets (`15m`, `1h`, `Today`, `Weekend`, `Permanent`) or custom start/end date ranges.
+- **Per-door scoping**: Works with any Home Assistant `lock`, `button`, `switch`, or `script` entity (e.g., building buzzer only for deliveries/neighbours, building + flat door for friends).
+- **Self-service PIN + sliding device cookie**: Optional per-link 4–6 digit PIN chosen by the recipient on first open. Trusted devices get 1-tap unlocking via an `HttpOnly; SameSite=Strict` cookie (up to 10 devices per link), while forwarded links are blocked by the PIN.
+- **Native Home Assistant UI & Entities**:
+  - Manage links and scan **QR codes** directly in **Settings → Devices & Services → DoorShare → Configure**.
+  - Each active link automatically creates an HA device with **Sensors** (`Status`, `Last used`, `Uses`) and reversible **Configuration** controls (`Enabled`, per-door `Allow …`, `Require PIN`, `Valid until`) — auto-cleaned when expired or revoked.
+- **Automation-ready**: Logs unlocks and blocked attempts to each link's **Logbook** and fires native HA events (`doorshare_door_opened`, `doorshare_pin_locked_out`, `doorshare_access_denied`).
+- **Admin-only services**: `doorshare.create_link` (returns `{ id, url, ... }`), `doorshare.revoke_link`, and `doorshare.reset_pin` — ideal for 1-tap Apple/Android Shortcuts.
 
-## Architecture Overview
+## Installation (HACS)
 
-A **single HACS-ready Home Assistant Custom Integration** (`custom_components/doorshare/`, Python)—no Docker Add-on, no VPS, no reverse proxy, no CORS, no frontend build pipelines:
+1. Open **HACS** in Home Assistant.
+2. Click the menu (**⋮**) in the top-right corner → **Custom repositories**.
+3. Add `https://github.com/bennetschubert/ha-doorshare` with category **Integration**.
+4. Search for **DoorShare**, click **Download**, and **restart Home Assistant**.
 
-- **Public Guest Page (`GET /doorshare#<token>`, `requires_auth = False`)**: Served directly by Home Assistant (accessible remotely via your existing Nabu Casa `*.ui.nabu.casa` URL). Using a URL fragment (`#...`) ensures the token is never sent in `GET` requests or logged in proxy/server access logs. Self-contained mobile HTML/CSS/JS with a big Tap-to-Unlock button.
-- **Public Guest API (`POST /api/doorshare`, `requires_auth = False`)**: Same-origin JSON endpoint (`action: "info"` / `"open"` / `"set_pin"` / `"verify_pin"`). Reads the token from the TLS-encrypted POST body, verifies `Sec-Fetch-Site` / `Origin`, and enforces expiration, revocation, door permissions, PINs/device cookies, and rate limits.
-- **Storage & Actions**: Uses HA's built-in `Store` (included in HA backups) and modern typed `ConfigEntry.runtime_data`, triggers configured `lock`/`button`/`script` entities directly in-process, logs to HA's built-in **Logbook** (linked to each link's device), and fires native HA events (`doorshare_door_opened`, `doorshare_pin_locked_out`) for custom automations/notifications.
-- **Owner UI & Native HA Integration**:
-  - **Options Flow** (*Settings → Devices & Services → DoorShare → Configure*) with English + German translations for creating links, re-copying URLs, managing links, and changing settings.
-  - **HA Services** (`doorshare.create_link` with `SupportsResponse.ONLY` returning `{ id, url, ... }`, `doorshare.revoke_link`, `doorshare.reset_pin`) — ideal for 1-tap iOS/Android Shortcuts with the native Share Sheet or HA automations.
-  - **Dynamic Link Entities (Auto-Cleanup)**: Every active link automatically gets an HA device with **Sensors** (`Status`, `Last used`, `Uses` — never exposing raw tokens/URLs) and reversible **Configuration** controls (`Enabled` switch to temporarily pause/resume access, per-door `Allow …` switches, `Require PIN` switch, `Valid until` datetime picker). Destructive actions (`Revoke`, `Reset PIN`) stay safely inside **Configure → Manage active links** and HA services. Expired or revoked links automatically remove their entities and device from HA's registry.
+## Setup
 
-```mermaid
-flowchart LR
-    Owner["Owner (HA Integration Configure)"] -->|"Native HA OptionsFlow"| Integration["HA Custom Integration (Python + HA Store)"]
-    Guest["Guest (Mobile Browser)"] -->|"GET /doorshare#<token>"| NabuCasa["Nabu Casa (*.ui.nabu.casa)"]
-    NabuCasa --> Integration
-    Guest -->|"POST /api/doorshare (info / open / pin)"| NabuCasa
-    Integration -->|"lock / button / script"| Locks["Building Buzzer & Flat Smart Lock"]
-    Integration -->|"Logbook + HA Events"| Owner
+1. Go to **Settings → Devices & Services → Add Integration → DoorShare**.
+2. Select the door entities you want to share (`lock`, `button`, `switch`, or `script`).
+3. Leave **Public base URL** empty to auto-detect your Home Assistant external URL (e.g., Nabu Casa `https://<id>.ui.nabu.casa`), or set a custom base URL if desired.
+
+### Supported Entity Actions
+- `button.*` → `button.press`
+- `switch.*` → `switch.turn_on`
+- `lock.*` → `lock.open` (falls back to `lock.unlock` if unlatch isn't supported)
+- `script.*` → `script.turn_on`
+
+## Everyday Usage
+
+### Creating & Sharing Links in Home Assistant
+Open **Settings → Devices & Services → DoorShare → Configure**:
+- **Create new link**: Pick door(s), duration, optional label, and optional PIN → scan the **QR code** in person or copy the URL.
+- **Manage active links**: Re-show a link's QR/URL, reset a forgotten PIN, or revoke a link immediately.
+
+### 1-Tap Sharing with Apple Shortcuts (iOS)
+Use the `doorshare.create_link` service (returns `{ id, url, label, doors, valid_until, pin_required }`):
+1. **Home Assistant → Call Service**: `doorshare.create_link` with `{"label": "DHL", "duration_minutes": 15}`
+2. **Get Dictionary Value**: key `url` from the service result
+3. **Share** (opens the native iOS Share Sheet directly for WhatsApp/iMessage) or **Copy to Clipboard**
+
+### Notification Automation Example
+DoorShare intentionally does not hardcode notification routing—use standard Home Assistant automations on its native events:
+
+```yaml
+alias: "DoorShare: Notify on Door Opened"
+trigger:
+  - trigger: event
+    event_type: doorshare_door_opened
+action:
+  - action: notify.mobile_app_your_phone
+    data:
+      title: "DoorShare"
+      message: "{{ trigger.event.data.door_name }} opened by {{ trigger.event.data.label }}"
 ```
 
-## Decisions Made
-
-### Access Controls & Door Support
-- **Time-limited or permanent links**:
-  - Default `valid_from = now` with **1-tap duration chips** (`15m`, `1h`, `Today`, `Weekend`, `Permanent`).
-  - Optional *"Custom"* toggle for explicit start/end dates.
-  - Permanent links (`valid_until = null`) stay valid until manually revoked—each neighbour gets their own unique token so a lost phone or move-out can be revoked individually.
-- **Per-lock selection**:
-  - Integration config lets you pick any `lock`, `button`, `switch`, or `script` entity (auto-detecting HA's external/Nabu Casa base URL by default, with optional override):
-    - `button.*` → `button.press`
-    - `switch.*` → `switch.turn_on`
-    - `lock.*` → `lock.open` (falls back to `lock.unlock` if unlatch isn't supported)
-    - `script.*` → `script.turn_on` (escape hatch for custom buzzer/door logic)
-  - Door labels shown on the guest page default to each entity's Home Assistant `friendly_name`.
-- **Optional per-link PIN (self-service)**:
-  - Off by default for short-lived links (e.g., delivery drivers) so they stay zero-friction.
-  - Can be enabled per link (ideal for permanent neighbour links).
-  - **Self-service on first use**: The link starts unclaimed (`PIN not set`). On first open, the neighbour chooses their own 4–6 digit PIN—so they'll actually remember it, and you never have to communicate a PIN separately. Your HA card shows whether the PIN has been claimed (`PIN set` vs `Pending setup`) and offers a **Reset PIN** button (`doorshare/reset_pin`) if they ever forget it.
-  - Stored only as a **salted hash** (`hashlib.scrypt`, stdlib—no extra dependencies); never included in the URL.
-  - **Brute-force protection**: After 5 failed PIN attempts on a link, temporarily lock the link (15 min) and send the owner an alert notification.
-  - **Sliding device cookie (multi-device)**: Once the neighbour sets or enters their PIN, HA sets a long-lived (1-year, refreshed on every use) `HttpOnly; SameSite=Strict` device cookie (`Secure` enabled automatically over HTTPS / `X-Forwarded-Proto`, so local HTTP dev works seamlessly). Supports multiple trusted devices per link (stored as hashed cookie tokens); **Revoke** or **Reset PIN** immediately invalidates all trusted devices for that link.
-- **Manual revocation & cleanup**: Any active link can be revoked immediately, removing it and its HA entities right away. Expired links are automatically pruned.
-- **Events & Audit Trail**:
-  - Logs every unlock to HA's built-in **Logbook** (attached to the link's device) and updates its `Last used` and `Uses` sensors live.
-  - Fires native HA events (`doorshare_door_opened`, `doorshare_pin_locked_out`, and `doorshare_access_denied` for expired/disabled link attempts) so you can wire up any notification or automation directly in Home Assistant.
-
-### Recipient (Guest) Experience
-- **No app, no login**: Opening the link loads a single zero-build mobile HTML page served directly by HA.
-- **Home Screen friendly**: Clean title, icon, and mobile viewport meta tags so neighbours can "Add to Home Screen" as a 1-tap digital key.
-- **Instant status check**: Queries `POST /api/doorshare` (`action: "info"`) on load to show the allowed door(s), or immediately display if the link is expired/revoked.
-- **Simple Tap-to-Unlock button**: Clean, large mobile button per allowed door (safe from chat link-previews since previews only `GET` and never trigger JS `POST`s).
-
-### Owner (Sharing) Experience
-- **Native Integration Configuration**: Managed directly inside *Settings → Devices & Services → DoorShare → Configure* (no custom dashboard card or extra JS).
-- **Quick creation**: Pick door(s) → pick duration (`15m`, `1h`, `Today`, `Weekend`, `Permanent`, or `Custom`) → copy generated URL.
-- **Management**: Inspect active links, re-copy URLs or scan their **QR code** directly in the dialog (ideal for sharing with neighbours in person), reset PINs, or revoke links immediately.
-
-### Environment & Tech Stack
-- **Home Assistant**: HAOS with Nabu Casa (also works on HA Container / Core with any external URL).
-- **Everything in one repo**: Python HA Custom Integration (`custom_components/doorshare/`), installable via HACS.
+Available events:
+- `doorshare_door_opened` (`link_id`, `label`, `door_entity_id`, `door_name`, `use_count`)
+- `doorshare_pin_locked_out` (`link_id`, `label`)
+- `doorshare_access_denied` (`link_id`, `label`, `reason`: `expired` | `disabled` | `not_yet_valid`)
 
 ## Security Notes
 
-Because the guest routes use `requires_auth = False` over your `*.ui.nabu.casa` URL:
-- **Enable 2FA (MFA)** and `ip_ban_enabled` on your Home Assistant instance (guests will see your `*.ui.nabu.casa` base hostname).
-- **Token in URL fragment (`#<token>`)**: Never sent on `GET` requests, keeping tokens out of server/proxy access logs and `Referer` headers; sent only in the TLS-encrypted `POST` body.
-- **High-entropy tokens**: Generated with `secrets.token_urlsafe(24)` (192 bits).
-- **CSRF defense**: `HttpOnly; SameSite=Strict` device cookies paired with `Sec-Fetch-Site: same-origin` / `Origin` checks on `POST /api/doorshare`.
-- **Rate limiting**: Primary per-link lockout for failed PIN attempts (immune to shared mobile CGNAT IPs/proxies), plus secondary per-IP rate limiting for unknown-token guessing.
-- **No info leaks**: Invalid, expired, or revoked tokens—and PIN-protected links before PIN/cookie verification—never expose door names, guest labels, or HA entity IDs.
-- **Constant-time comparisons**: Uses `hmac.compare_digest` for token, PIN, and device-cookie checks.
-- **Admin-only owner UI**: Managed strictly through Home Assistant's built-in admin-only Integration Configuration (`OptionsFlow`).
+Because the guest page (`/doorshare#<token>`) and API (`/api/doorshare`) are served directly by Home Assistant without HA login (`requires_auth = False`):
+- **Enable 2FA (MFA)** on your Home Assistant user accounts (guests will see your HA hostname).
+- **URL fragment tokens**: Tokens are placed in `#<token>` and sent only inside the TLS-encrypted `POST` body, keeping them out of HTTP `GET` logs and `Referer` headers.
+- **Cryptography & brute-force protection**: 192-bit random tokens, `scrypt` salted PIN hashes, SHA-256 device cookie hashes, constant-time comparisons, 5-attempt / 15-minute per-link PIN lockout, and secondary per-IP rate limiting.
+- **Browser hardening**: `HttpOnly; SameSite=Strict` (+ `Secure` over HTTPS) cookies, `Sec-Fetch-Site` / `Origin` checks, strict CSP (`frame-ancestors 'none'`), and `Referrer-Policy: no-referrer`.
 
-## Development Plan & Fast Iteration Workflow
+## Contributing
 
-### Fast Iteration Setup
-1. **Tier 1 — Pure Python Unit Tests (`pytest`, < 1s)**
-   - Core logic (tokens, expiration, revocation, door permissions, rate limiting) lives in `links.py` (`LinkRegistry`) with zero HA runtime coupling.
-2. **Tier 2 — Local HA Container (`dev/docker-compose.yml`, ~5–10s)**
-   - Single local Home Assistant container with `./custom_components/doorshare` bind-mounted directly and **virtual door entities** in `dev/ha-config/configuration.yaml` (so real doors are never triggered during dev).
-   - Guest page is tested directly at `http://localhost:8123/doorshare#<token>`—identical to production.
-   - Zero build step for `guest.html` (edit → hard-refresh).
-3. **Tier 3 — Production Deploy (Real HAOS)**
-   - Install/update via HACS custom repository once everything passes locally.
+Contributions are very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the fast local development setup (`pytest` + single-container HA Docker harness).
 
-### Repository Structure (HACS-Ready)
+## License
 
-```text
-ha-doorshare/
-├── README.md
-├── .gitignore                          # Ignores .env, .venv, dev/ha-config/.storage, *.db
-├── hacs.json                           # Enables 1-click install/updates via HACS
-├── pyproject.toml                      # pytest & linter config
-│
-├── assets/
-│   └── logo.svg                        # DoorShare SVG logo
-├── custom_components/
-│   └── doorshare/                      # Home Assistant Custom Integration (deployed to HAOS)
-│       ├── manifest.json               # HA metadata & dependency (http)
-│       ├── const.py                    # Domain name, storage keys, defaults
-│       ├── __init__.py                 # Setup/unload, Store, HTTP views, services, auto-cleanup sync
-│       ├── config_flow.py              # Native HA setup & menu-driven OptionsFlow (create/manage/settings)
-│       ├── services.yaml               # HA service schemas (create_link, revoke_link, reset_pin)
-│       ├── sensor.py                   # Dynamic Status, Last used & Uses sensors per active link
-│       ├── switch.py                   # Dynamic per-door & Require PIN config switches per active link
-│       ├── datetime.py                 # Dynamic Valid until config datetime per active link
-│       ├── brand/
-│       │   ├── icon.png                # HA integration icon (256x256)
-│       │   └── icon@2x.png             # HA integration icon (512x512)
-│       ├── translations/
-│       │   ├── en.json                 # English UI labels
-│       │   └── de.json                 # German UI labels
-│       ├── links.py                    # Pure Python LinkRegistry: tokens, expiry, revocation & rate-limit logic
-│       ├── views.py                    # Public guest page (GET) & API (POST) with requires_auth=False
-│       └── www/
-│           └── guest.html              # Self-contained mobile guest page (inline CSS + JS)
-│
-├── dev/                                # Local HA dev container (never deployed to prod)
-│   ├── docker-compose.yml              # Single local HA Container
-│   └── ha-config/
-│       └── configuration.yaml          # Virtual door entities (mock lock/button/script) & debug logs
-│
-└── tests/                              # Fast unit & view tests (pytest)
-    ├── test_links.py                   # Token expiry, revocation, permissions, rate limiting
-    └── test_views.py                   # Guest API info & open JSON contract & error handling
-```
-
-### Build Phases
-
-1. **Phase 1 — Dev Harness**: Create repo structure, `dev/docker-compose.yml`, virtual door entities, `.gitignore`, `hacs.json`, and `pyproject.toml`.
-2. **Phase 2 — Core Link Engine**: Implement `links.py` (`LinkRegistry`: tokens, time windows, revocation, PINs/cookies, per-door checks, rate limiting) + `pytest` unit tests.
-3. **Phase 3 — HA Integration Backend**: Implement `config_flow.py`, `Store` persistence, `views.py` (`GET /doorshare`, `POST /api/doorshare`), door triggering + `logbook.log` + push notifications, and `websocket.py`.
-4. **Phase 4 — Guest Page (`www/guest.html`)**: Build the mobile-first single HTML page and test end-to-end against the local HA container.
-5. **Phase 5 — Native HA UI, Services & Entities**: Menu-driven `OptionsFlow` (with QR codes & EN/DE translations), HA services (`create_link`, `revoke_link`, `reset_pin`), and dynamic auto-cleaned Link devices (`Status`, `Last used`, `Uses`, per-door switches, `Require PIN`, `Valid until`).
+[MIT](LICENSE)

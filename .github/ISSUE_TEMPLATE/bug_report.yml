@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a bug in DoorShare
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      placeholder: Describe the issue and steps to reproduce it.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Home Assistant & DoorShare version
+      placeholder: e.g. HA 2026.12, DoorShare 0.1.1
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (optional)
+      render: text

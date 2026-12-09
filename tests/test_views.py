@@ -258,17 +258,17 @@ def test_expired_and_disabled_links_trigger_on_denied_without_leaking() -> None:
         valid_until=now[0] + timedelta(minutes=15),
     )
 
-    async def noop_open(l: ShareLink, d: str) -> None:
+    async def noop_open(item: ShareLink, door: str) -> None:
         pass
 
-    async def noop_alert(l: ShareLink) -> None:
+    async def noop_alert(item: ShareLink) -> None:
         pass
 
     async def noop_save() -> None:
         pass
 
-    async def on_denied(l: ShareLink, reason: str) -> None:
-        denied_events.append((l.label, reason))
+    async def on_denied(item: ShareLink, reason: str) -> None:
+        denied_events.append((item.label, reason))
 
     # Disable and attempt -> logged as "disabled", zero metadata leaked
     reg.set_enabled(link.id, False)
@@ -370,10 +370,10 @@ def test_removed_configured_door_cannot_be_opened_by_existing_link() -> None:
         doors=["button.building_entrance", "lock.flat_door"],
     )
 
-    async def on_open(l: ShareLink, d: str) -> None:
-        opened.append((l.label, d))
+    async def on_open(item: ShareLink, door: str) -> None:
+        opened.append((item.label, door))
 
-    async def noop_alert(l: ShareLink) -> None:
+    async def noop_alert(item: ShareLink) -> None:
         pass
 
     async def noop_save() -> None:

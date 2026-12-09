@@ -1,12 +1,12 @@
 {
   "domain": "doorshare",
   "name": "DoorShare",
-  "version": "0.1.1",
-  "documentation": "https://github.com/bennetschubert/ha-doorshare",
-  "issue_tracker": "https://github.com/bennetschubert/ha-doorshare/issues",
   "codeowners": ["@bennetschubert"],
   "config_flow": true,
   "dependencies": ["http"],
+  "documentation": "https://github.com/bennetschubert/ha-doorshare",
   "iot_class": "local_push",
-  "single_config_entry": true
+  "issue_tracker": "https://github.com/bennetschubert/ha-doorshare/issues",
+  "single_config_entry": true,
+  "version": "0.1.1"
 }
