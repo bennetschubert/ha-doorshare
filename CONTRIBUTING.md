@@ -4,11 +4,26 @@ Thanks for helping improve DoorShare! The project is intentionally kept small, z
 
 ## Quick Local Setup
 
-### 1. Fast Unit Tests (< 1 second, no Home Assistant install needed)
-Core link/PIN/cookie/rate-limit logic ([links.py](custom_components/doorshare/links.py)) and the guest API handler ([views.py](custom_components/doorshare/views.py)) have zero Home Assistant runtime imports and run directly with `pytest`:
+### 1. Fast Unit Tests & Linting (< 1 second, no Home Assistant install needed)
+Core link/PIN/cookie/rate-limit logic ([links.py](custom_components/doorshare/links.py)) and the guest API handler ([views.py](custom_components/doorshare/views.py)) have zero Home Assistant runtime imports and run directly with `pytest` and `ruff`.
+
+Set up a local virtual environment once (with `uv` or standard `python3 -m venv`):
 
 ```bash
-pytest -v
+uv venv .venv && uv pip install --python .venv/bin/python pytest ruff
+# or: python3 -m venv .venv && .venv/bin/pip install pytest ruff
+```
+
+Run the exact same checks as CI before pushing:
+
+```bash
+.venv/bin/ruff check . && .venv/bin/pytest -v
+```
+
+To auto-fix formatting/import-sorting issues:
+
+```bash
+.venv/bin/ruff check --fix .
 ```
 
 ### 2. Local Home Assistant Dev Container (~3s restarts)
