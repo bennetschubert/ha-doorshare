@@ -88,7 +88,8 @@ def capture_guest_screenshots() -> None:
             {"entity_id": "lock.flat_door", "name": "Flat Door"},
         ],
     }
-    pin_payload = {"ok": False, "status": "pin_setup_required"}
+    pin_setup_payload = {"ok": False, "status": "pin_setup_required"}
+    pin_entry_payload = {"ok": False, "status": "pin_required"}
 
     try:
         with sync_playwright() as p:
@@ -97,7 +98,8 @@ def capture_guest_screenshots() -> None:
             for filename, scheme, payload, status, selector in (
                 ("guest-doors-light.png", "light", doors_payload, 200, "#doorList button"),
                 ("guest-doors-dark.png", "dark", doors_payload, 200, "#doorList button"),
-                ("guest-pin.png", "light", pin_payload, 401, "#pinForm"),
+                ("guest-pin.png", "light", pin_setup_payload, 401, "#pinForm"),
+                ("guest-pin-entry.png", "light", pin_entry_payload, 401, "#pinForm"),
             ):
                 ctx = browser.new_context(
                     viewport={"width": 390, "height": 740},

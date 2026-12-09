@@ -70,11 +70,13 @@ Open **Settings → Devices & Services → DoorShare → Configure → Create ne
 Opening that link in any mobile browser shows a clean, frameless door opener scoped strictly to the doors you selected—adapting automatically to light/dark mode and browser language (`en`/`de`). If you enabled PIN protection, the recipient sets their own 4–6 digit PIN on first open and gets 1-tap access on that device afterwards.
 
 <p align="center">
-  <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="225" />
-  &nbsp;&nbsp;
-  <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="225" />
-  &nbsp;&nbsp;
-  <img src="assets/screenshots/guest-pin.png" alt="Self-Service PIN Setup" width="225" />
+  <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="190" />
+  &nbsp;
+  <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="190" />
+  &nbsp;
+  <img src="assets/screenshots/guest-pin.png" alt="Self-Service PIN Setup" width="190" />
+  &nbsp;
+  <img src="assets/screenshots/guest-pin-entry.png" alt="PIN Entry on New Device" width="190" />
 </p>
 
 ### 3. Manage, Pause, or Revoke Links Anytime
