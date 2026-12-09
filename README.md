@@ -37,6 +37,7 @@ Let people into your building or home **without** handing out spare keys, instal
 - **Flexible lifetimes**: Quick presets (`15m`, `1h`, `Today`, `Weekend`, `Permanent`) or custom start/end date ranges.
 - **Self-service PIN + trusted devices**: Optional per-link 4–6 digit PIN chosen by the recipient on first open. Trusted devices get 1-tap unlocking via an `HttpOnly; SameSite=Strict` cookie (up to 10 devices per link), while forwarded links are blocked by the PIN.
 - **Zero-friction guest page**: Frameless mobile web page with automatic dark/light mode and browser language detection (`en`/`de`).
+- **Rich messenger link previews**: Built-in Open Graph metadata & preview card so links look clean and trustworthy in WhatsApp, iMessage, Signal, and Telegram—without leaking guest names or doors.
 - **Native Home Assistant integration**: Manage links and QR codes in **Configure**, control active links via auto-cleaned HA devices (`Status`, `Last used`, `Uses`, `Enabled`, per-door switches, `Require PIN`, `Valid until`), and trigger automations via native HA events.
 - **Admin-only services**: `doorshare.create_link` (returns `{ id, url, ... }`), `doorshare.revoke_link`, and `doorshare.reset_pin` for automations, scripts, and custom triggers.
 
@@ -75,10 +76,10 @@ Let people into your building or home **without** handing out spare keys, instal
 ### 1. Create & Share a Link in Home Assistant
 Open **Settings → Devices & Services → DoorShare → Configure → Create new link**. Pick the door(s), duration, optional guest label, and optional self-service PIN. DoorShare immediately generates a unique link and a scannable **QR code**.
 
-| **Create a New Link** | **Share Link or Scan QR Code** |
-| :---: | :---: |
-| <img src="assets/screenshots/ha-create-link.png" alt="Create new DoorShare link" width="420" /> | <img src="assets/screenshots/ha-qr-code.png" alt="Share link ready with QR code" width="420" /> |
-| Choose allowed doors, duration, optional label, and optional PIN. | Copy the generated link or scan the QR code in person. |
+| **Create a New Link** | **Share Link or Scan QR Code** | **Rich Messenger Preview** |
+| :---: | :---: | :---: |
+| <img src="assets/screenshots/ha-create-link.png" alt="Create new DoorShare link" width="320" /> | <img src="assets/screenshots/ha-qr-code.png" alt="Share link ready with QR code" width="320" /> | <img src="assets/screenshots/messenger-preview.png" alt="DoorShare rich link preview in messenger" width="230" /> |
+| Choose allowed doors, duration, optional label, and optional PIN. | Copy the generated link or scan the QR code in person. | Links render a branded, privacy-safe preview in WhatsApp, iMessage, Signal, and Telegram. |
 
 ### 2. What Your Guest Sees When Opening the Link
 Opening that link in any mobile browser goes straight to a clean, frameless door opener scoped strictly to the doors you selected—no app, no login, and **no PIN required by default**. It adapts automatically to light/dark mode and browser language (`en`/`de`).

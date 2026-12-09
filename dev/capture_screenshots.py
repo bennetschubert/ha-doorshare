@@ -13,6 +13,7 @@ guest page screenshots.
 from __future__ import annotations
 
 import argparse
+from base64 import b64encode
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -25,6 +26,7 @@ from playwright.sync_api import Page, Route, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 GUEST_HTML = ROOT / "custom_components" / "doorshare" / "www" / "guest.html"
+PREVIEW_PNG = ROOT / "custom_components" / "doorshare" / "www" / "preview.png"
 OUT_DIR = ROOT / "assets" / "screenshots"
 HA_URL = os.environ.get("HA_DEV_URL", "http://localhost:8123").rstrip("/")
 
@@ -119,6 +121,113 @@ def capture_guest_screenshots() -> None:
         server.shutdown()
 
     print("Saved guest screenshots to", OUT_DIR)
+
+
+def capture_messenger_preview() -> None:
+    """Render a realistic dark-mode messenger link preview using the real preview.png."""
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    preview_b64 = b64encode(PREVIEW_PNG.read_bytes()).decode("ascii")
+    html = f"""<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * {{ box-sizing: border-box; }}
+  body {{
+    margin: 0;
+    padding: 20px;
+    background: #0b141a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }}
+  .bubble {{
+    width: 340px;
+    background: #005c4b;
+    border-radius: 14px 4px 14px 14px;
+    padding: 6px;
+    color: #e9edef;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }}
+  .card {{
+    background: rgba(0, 0, 0, 0.22);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }}
+  .card img {{
+    width: 100%;
+    display: block;
+  }}
+  .meta {{
+    padding: 9px 11px 10px;
+  }}
+  .title {{
+    font-size: 14px;
+    font-weight: 600;
+    color: #e9edef;
+    margin: 0 0 3px;
+  }}
+  .desc {{
+    font-size: 12.5px;
+    color: #aebac1;
+    margin: 0 0 4px;
+    line-height: 1.35;
+  }}
+  .host {{
+    font-size: 11.5px;
+    color: #8696a0;
+  }}
+  .msg {{
+    padding: 2px 6px 4px;
+    font-size: 14px;
+    line-height: 1.4;
+  }}
+  .url {{
+    color: #53bdeb;
+    text-decoration: underline;
+    word-break: break-all;
+  }}
+  .time {{
+    text-align: right;
+    font-size: 11px;
+    color: rgba(233, 237, 239, 0.65);
+    margin-top: 2px;
+  }}
+</style>
+</head>
+<body>
+  <div class="bubble">
+    <div class="card">
+      <img src="data:image/png;base64,{preview_b64}" alt="DoorShare preview">
+      <div class="meta">
+        <div class="title">DoorShare — Open Door</div>
+        <div class="desc">Tap to open the shared door. No app or login required.</div>
+        <div class="host">your-home.ui.nabu.casa</div>
+      </div>
+    </div>
+    <div class="msg">
+      Here's your key for the building door:<br>
+      <span class="url">https://your-home.ui.nabu.casa/doorshare#k9X4…</span>
+      <div class="time">18:19 ✓✓</div>
+    </div>
+  </div>
+</body>
+</html>"""
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(
+            viewport={"width": 380, "height": 370},
+            device_scale_factor=2,
+        )
+        page = ctx.new_page()
+        page.set_content(html, wait_until="load")
+        page.screenshot(path=str(OUT_DIR / "messenger-preview.png"))
+        browser.close()
+
+    print("Saved", OUT_DIR / "messenger-preview.png")
 
 
 def _login_ha(page: Page, username: str, password: str) -> None:
@@ -229,6 +338,7 @@ def main() -> None:
     args = parser.parse_args()
 
     capture_guest_screenshots()
+    capture_messenger_preview()
     if args.guest_only:
         return
 
