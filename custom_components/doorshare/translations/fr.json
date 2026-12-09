@@ -34,6 +34,7 @@
           "doors": "Portes",
           "duration": "Durée",
           "label": "Nom de l'invité (facultatif, ex. DHL, Sarah)",
+          "note": "Note pour l'invité (facultatif, ex. Poussez fort — 3e étage à gauche)",
           "pin_required": "Exiger un code PIN (laissez le code vide pour que le destinataire le choisisse à la première ouverture)",
           "pin": "Code PIN initial (facultatif, 4 à 6 chiffres)"
         }

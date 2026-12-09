@@ -90,6 +90,7 @@ def test_async_trigger_door_dispatches_all_supported_domains() -> None:
     )
 
     asyncio.run(async_trigger_door(hass, "button.buzzer"))
+    asyncio.run(async_trigger_door(hass, "cover.garage_door"))
     asyncio.run(async_trigger_door(hass, "switch.esphome_unlock"))
     asyncio.run(async_trigger_door(hass, "script.open_gate"))
     asyncio.run(async_trigger_door(hass, "lock.with_open"))
@@ -97,6 +98,7 @@ def test_async_trigger_door_dispatches_all_supported_domains() -> None:
 
     assert hass.services.calls == [
         ("button", "press", {"entity_id": "button.buzzer"}),
+        ("cover", "open_cover", {"entity_id": "cover.garage_door"}),
         ("switch", "turn_on", {"entity_id": "switch.esphome_unlock"}),
         ("script", "turn_on", {"entity_id": "script.open_gate"}),
         ("lock", "open", {"entity_id": "lock.with_open"}),

@@ -34,6 +34,7 @@
           "doors": "Puertas",
           "duration": "Duración",
           "label": "Etiqueta del invitado (opcional, p. ej. DHL, Sarah)",
+          "note": "Nota para el invitado (opcional, p. ej. Empuja fuerte — 3.º izquierda)",
           "pin_required": "Requerir PIN (deja el PIN vacío para que el destinatario elija uno al abrirlo por primera vez)",
           "pin": "PIN inicial (opcional, 4–6 dígitos)"
         }

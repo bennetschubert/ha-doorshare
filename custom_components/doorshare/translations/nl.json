@@ -34,6 +34,7 @@
           "doors": "Deuren",
           "duration": "Duur",
           "label": "Naam gast (optioneel, bijv. DHL, Sarah)",
+          "note": "Notitie voor gast (optioneel, bijv. Stevig duwen — 3e verdieping links)",
           "pin_required": "Pincode vereisen (laat leeg zodat de ontvanger er zelf een kiest bij eerste gebruik)",
           "pin": "Initiële pincode (optioneel, 4–6 cijfers)"
         }

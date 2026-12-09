@@ -491,6 +491,8 @@ def _start_demo_server() -> tuple[ThreadingHTTPServer, str, str]:
             "status": "ok",
             "label": "Sarah",
             "pin_required": False,
+            "note": "Push firmly when it buzzes — 3rd floor left",
+            "valid_until": "2026-12-13T22:59:00+00:00",
             "doors": [
                 {"entity_id": "switch.building_entrance", "name": "Building Entrance"},
                 {"entity_id": "lock.flat_door", "name": "Flat Door"},

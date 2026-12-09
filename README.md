@@ -42,8 +42,9 @@ Let people into your building or home **without** handing out spare keys, instal
 
 ## Features
 
-- **Per-door scoping**: Works with any Home Assistant `lock`, `button`, `switch`, or `script` entity (e.g., building buzzer only for deliveries/neighbours, building + flat door for friends).
-- **Flexible lifetimes**: Quick presets (`15m`, `1h`, `Today`, `Weekend`, `Permanent`) or custom start/end date ranges.
+- **Per-door scoping**: Works with any Home Assistant `lock`, `button`, `cover` (garage doors & gates), `switch`, or `script` entity (e.g., building buzzer only for deliveries/neighbours, building + flat door for friends).
+- **Flexible lifetimes & clear feedback**: Quick presets (`15m`, `1h`, `Today`, `Weekend`, `Permanent`) or custom start/end date ranges. Guests see when a temporary link expires, and scheduled links opened early display a friendly *"Not Active Yet"* screen with the exact start time.
+- **Optional guest note**: Attach short arrival instructions (e.g., *"Push firmly — 3rd floor left"*) right on the guest page next to the door buttons.
 - **Self-service PIN + trusted devices**: Optional per-link 4–6 digit PIN chosen by the recipient on first open. Trusted devices get 1-tap unlocking via an `HttpOnly; SameSite=Strict` cookie (up to 10 devices per link), while forwarded links are blocked by the PIN.
 - **Zero-friction guest page**: Frameless mobile web page with automatic dark/light mode and browser language detection (`en`, `de`, `fr`, `es`, `nl`, `it`).
 - **Rich messenger link previews**: Built-in Open Graph metadata & preview card so links look clean and trustworthy in WhatsApp, iMessage, Signal, and Telegram—without leaking guest names or doors.
@@ -53,7 +54,7 @@ Let people into your building or home **without** handing out spare keys, instal
 ## Prerequisites
 
 - **Remote HTTPS access to Home Assistant** *(required for guests outside your Wi-Fi)*: DoorShare serves the guest page directly from your Home Assistant instance, so it must be reachable over HTTPS—for example via **Home Assistant Cloud (Nabu Casa)**, a **Cloudflare Tunnel**, or your own **reverse proxy + domain** (Caddy, Nginx, Traefik, etc.).
-- **At least one door entity in Home Assistant**: Any `lock`, `button`, `switch`, or `script` entity controlling your building buzzer or smart lock.
+- **At least one door entity in Home Assistant**: Any `lock`, `button`, `cover`, `switch`, or `script` entity controlling your building buzzer, smart lock, garage door, or gate.
 - **Home Assistant 2024.10+** (and **HACS** for easy installation and updates).
 - **2FA (MFA) enabled** on your Home Assistant user accounts *(strongly recommended whenever exposing HA remotely)*.
 
@@ -73,7 +74,7 @@ Or add it manually:
 ## Setup
 
 1. Go to **Settings → Devices & Services → Add Integration → DoorShare**.
-2. Select the door entities you want to share (`lock`, `button`, `switch`, or `script`).
+2. Select the door entities you want to share (`lock`, `button`, `cover`, `switch`, or `script`).
 3. Leave **Public base URL** empty to auto-detect your Home Assistant external URL (e.g., Nabu Casa `https://<id>.ui.nabu.casa`), or set a custom base URL if desired.
 
 <p align="center">
@@ -82,6 +83,7 @@ Or add it manually:
 
 ### Supported Entity Actions
 - `button.*` → `button.press`
+- `cover.*` → `cover.open_cover`
 - `switch.*` → `switch.turn_on`
 - `lock.*` → `lock.open` (falls back to `lock.unlock` if unlatch isn't supported)
 - `script.*` → `script.turn_on`

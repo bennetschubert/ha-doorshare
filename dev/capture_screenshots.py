@@ -85,6 +85,8 @@ def capture_guest_screenshots() -> None:
         "status": "ok",
         "label": "Sarah",
         "pin_required": True,
+        "note": "Push firmly when it buzzes — 3rd floor left",
+        "valid_until": "2026-12-13T22:59:00+00:00",
         "doors": [
             {"entity_id": "switch.building_entrance", "name": "Building Entrance"},
             {"entity_id": "lock.flat_door", "name": "Flat Door"},

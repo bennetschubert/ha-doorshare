@@ -34,6 +34,7 @@
           "doors": "Porte",
           "duration": "Durata",
           "label": "Nome ospite (opzionale, es. DHL, Sarah)",
+          "note": "Nota per l'ospite (opzionale, es. Spingi forte — 3° piano a sinistra)",
           "pin_required": "Richiedi PIN (lascia vuoto per farlo scegliere al destinatario alla prima apertura)",
           "pin": "PIN iniziale (opzionale, 4–6 cifre)"
         }

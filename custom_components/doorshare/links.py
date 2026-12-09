@@ -114,6 +114,7 @@ class ShareLink:
     locked_until: datetime | None = None
     use_count: int = 0
     last_used_at: datetime | None = None
+    note: str = ""
 
     @property
     def pin_state(self) -> str:
@@ -154,6 +155,7 @@ class ShareLink:
             "locked_until": _dt_to_iso(self.locked_until),
             "use_count": self.use_count,
             "last_used_at": _dt_to_iso(self.last_used_at),
+            "note": self.note,
         }
 
     @classmethod
@@ -180,6 +182,7 @@ class ShareLink:
             locked_until=_iso_to_dt(data.get("locked_until")),
             use_count=int(data.get("use_count", 0)),
             last_used_at=_iso_to_dt(data.get("last_used_at")),
+            note=str(data.get("note") or ""),
         )
 
 
@@ -305,6 +308,7 @@ class LinkRegistry:
         valid_from: datetime | None = None,
         pin_required: bool = False,
         pin: str | None = None,
+        note: str = "",
     ) -> ShareLink:
         """Create and store a new ShareLink."""
         clean_doors = list(dict.fromkeys(d.strip() for d in doors if d.strip()))
@@ -326,6 +330,7 @@ class LinkRegistry:
             pin_hash = _hash_pin(clean_pin)
 
         clean_label = label.strip() or "Guest"
+        clean_note = note.strip()[:200] if isinstance(note, str) else ""
         link = ShareLink(
             id=secrets.token_hex(8),
             token=secrets.token_urlsafe(24),
@@ -336,6 +341,7 @@ class LinkRegistry:
             valid_until=end,
             pin_required=pin_required,
             pin_hash=pin_hash,
+            note=clean_note,
         )
         self._links[link.id] = link
         return link
@@ -446,7 +452,7 @@ class LinkRegistry:
         if now < link.valid_from:
             return ActionResult(
                 ok=False,
-                status="invalid_or_expired",
+                status="not_yet_valid",
                 http_status=403,
                 link=link,
                 deny_reason="not_yet_valid",

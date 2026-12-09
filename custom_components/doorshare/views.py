@@ -159,15 +159,18 @@ async def process_guest_api(
 
     if result.status == "invalid_or_expired":
         rate_limiter.record_failure(client_ip)
-        if (
-            on_denied is not None
-            and result.link is not None
-            and result.deny_reason is not None
-        ):
-            await on_denied(result.link, result.deny_reason)
+    if (
+        result.status in ("invalid_or_expired", "not_yet_valid")
+        and on_denied is not None
+        and result.link is not None
+        and result.deny_reason is not None
+    ):
+        await on_denied(result.link, result.deny_reason)
 
     payload: dict[str, Any] = {"ok": result.ok, "status": result.status}
-    if result.ok and result.link is not None:
+    if result.status == "not_yet_valid" and result.link is not None:
+        payload["valid_from"] = result.link.valid_from.isoformat()
+    elif result.ok and result.link is not None:
         visible_doors = (
             [d for d in result.link.doors if d in configured_doors]
             if configured_doors is not None
@@ -176,6 +179,13 @@ async def process_guest_api(
         payload["doors"] = resolve_doors(visible_doors)
         payload["label"] = result.link.label
         payload["pin_required"] = result.link.pin_required
+        payload["valid_until"] = (
+            result.link.valid_until.isoformat()
+            if result.link.valid_until is not None
+            else None
+        )
+        if result.link.note:
+            payload["note"] = result.link.note
 
     return ApiResponse(
         status=result.http_status,

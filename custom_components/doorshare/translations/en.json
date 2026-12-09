@@ -34,6 +34,7 @@
           "doors": "Doors",
           "duration": "Duration",
           "label": "Guest label (optional, e.g. DHL, Sarah)",
+          "note": "Guest note (optional, e.g. Push firmly — 3rd floor left)",
           "pin_required": "Require PIN (leave PIN empty so recipient chooses one on first open)",
           "pin": "Initial PIN (optional, 4–6 digits)"
         }

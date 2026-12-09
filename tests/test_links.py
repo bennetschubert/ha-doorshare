@@ -66,7 +66,7 @@ def test_time_limited_and_scheduled_links() -> None:
 
     # Visible to owner in active list, but not yet usable by guest
     assert [item.id for item in reg.list_links()] == [link.id]
-    assert reg.inspect(link.token).status == "invalid_or_expired"
+    assert reg.inspect(link.token).status == "not_yet_valid"
 
     # Advance into valid window
     clock.advance(hours=1)

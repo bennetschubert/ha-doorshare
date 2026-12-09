@@ -44,7 +44,7 @@ def _build_settings_schema(defaults: dict[str, Any] | None = None) -> vol.Schema
                 CONF_DOORS, default=defaults.get(CONF_DOORS, [])
             ): EntitySelector(
                 EntitySelectorConfig(
-                    domain=["lock", "button", "script", "switch"],
+                    domain=["lock", "button", "cover", "script", "switch"],
                     multiple=True,
                 )
             ),
@@ -195,6 +195,7 @@ class DoorShareOptionsFlow(OptionsFlow):
                     self._draft = {
                         "doors": selected_doors,
                         "label": str(user_input.get("label", "")).strip() or "Guest",
+                        "note": str(user_input.get("note", "")).strip(),
                         "pin_required": bool(user_input.get("pin_required", False))
                         or bool(raw_pin),
                         "pin": raw_pin or None,
@@ -210,6 +211,7 @@ class DoorShareOptionsFlow(OptionsFlow):
                     valid_until=valid_until,
                     pin_required=bool(user_input.get("pin_required", False)),
                     pin=raw_pin or None,
+                    note=str(user_input.get("note", "")).strip(),
                 )
                 self._shown_link = link
                 return await self.async_step_show_link()
@@ -232,6 +234,9 @@ class DoorShareOptionsFlow(OptionsFlow):
                     )
                 ),
                 vol.Optional("label", default=""): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
+                vol.Optional("note", default=""): TextSelector(
                     TextSelectorConfig(type=TextSelectorType.TEXT)
                 ),
                 vol.Optional("pin_required", default=False): BooleanSelector(),
@@ -266,6 +271,7 @@ class DoorShareOptionsFlow(OptionsFlow):
                         valid_until=valid_until,
                         pin_required=self._draft["pin_required"],
                         pin=self._draft.get("pin"),
+                        note=self._draft.get("note", ""),
                     )
                 except ValueError:
                     errors["valid_until"] = "invalid_time_range"

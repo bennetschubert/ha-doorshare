@@ -16,6 +16,7 @@ create_link:
           domain:
             - lock
             - button
+            - cover
             - script
             - switch
           multiple: true
@@ -52,6 +53,12 @@ create_link:
     pin:
       name: Initial PIN (optional)
       description: Optional 4-6 digit PIN to pre-set on the link (automatically enables PIN protection; leave empty for self-service setup).
+      selector:
+        text:
+    note:
+      name: Guest note (optional)
+      description: Optional short arrival note shown on the guest page (e.g. "Push firmly when it buzzes — 3rd floor left").
+      example: "Push firmly when it buzzes — 3rd floor left"
       selector:
         text:
 

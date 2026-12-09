@@ -94,10 +94,24 @@
       letter-spacing: -0.02em;
     }
     .subtitle {
-      margin: 0 0 32px;
+      margin: 0 0 28px;
       color: var(--muted);
       font-size: 0.96rem;
       line-height: 1.45;
+    }
+    .note {
+      margin: -14px 0 24px;
+      padding: 11px 15px;
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+    .validity {
+      margin: 16px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
     }
     .stack {
       display: flex;
@@ -262,6 +276,9 @@
           generic_err: "Something went wrong. Please try again.",
           retry: "Try Again",
           logout: "Lock this device",
+          valid_until: "Valid until {time}",
+          not_yet_title: "Not Active Yet",
+          not_yet_msg: "This link becomes active on {time}.",
         },
         de: {
           checking: "Zugang wird geprüft…",
@@ -297,6 +314,9 @@
           generic_err: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
           retry: "Erneut versuchen",
           logout: "Dieses Gerät abmelden",
+          valid_until: "Gültig bis {time}",
+          not_yet_title: "Noch nicht aktiv",
+          not_yet_msg: "Dieser Link wird ab {time} aktiv.",
         },
         fr: {
           checking: "Vérification de l'accès…",
@@ -332,6 +352,9 @@
           generic_err: "Une erreur est survenue. Veuillez réessayer.",
           retry: "Réessayer",
           logout: "Verrouiller cet appareil",
+          valid_until: "Valide jusqu'au {time}",
+          not_yet_title: "Pas encore actif",
+          not_yet_msg: "Ce lien sera actif à partir du {time}.",
         },
         es: {
           checking: "Comprobando acceso…",
@@ -367,6 +390,9 @@
           generic_err: "Algo salió mal. Inténtalo de nuevo.",
           retry: "Reintentar",
           logout: "Bloquear este dispositivo",
+          valid_until: "Válido hasta {time}",
+          not_yet_title: "Aún no está activo",
+          not_yet_msg: "Este enlace estará activo a partir del {time}.",
         },
         nl: {
           checking: "Toegang controleren…",
@@ -402,6 +428,9 @@
           generic_err: "Er is iets misgegaan. Probeer het opnieuw.",
           retry: "Opnieuw proberen",
           logout: "Dit apparaat vergrendelen",
+          valid_until: "Geldig tot {time}",
+          not_yet_title: "Nog niet actief",
+          not_yet_msg: "Deze link wordt actief vanaf {time}.",
         },
         it: {
           checking: "Verifica accesso…",
@@ -437,6 +466,9 @@
           generic_err: "Qualcosa è andato storto. Riprova.",
           retry: "Riprova",
           logout: "Blocca questo dispositivo",
+          valid_until: "Valido fino a {time}",
+          not_yet_title: "Non ancora attivo",
+          not_yet_msg: "Questo link sarà attivo dal {time}.",
         },
       };
 
@@ -488,12 +520,38 @@
         }
       }
 
-      function renderDoors(doors, label, pinRequired = false) {
+      function formatTime(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "";
+        const now = new Date();
+        const sameDay =
+          d.getFullYear() === now.getFullYear() &&
+          d.getMonth() === now.getMonth() &&
+          d.getDate() === now.getDate();
+        const opts = sameDay
+          ? { hour: "2-digit", minute: "2-digit" }
+          : { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" };
+        try {
+          return new Intl.DateTimeFormat(navigator.language || lang, opts).format(d);
+        } catch (_) {
+          return d.toLocaleString();
+        }
+      }
+
+      function renderDoors(data) {
+        const doors = data.doors || [];
+        const label = data.label;
+        const pinRequired = Boolean(data.pin_required);
+        const note = typeof data.note === "string" ? data.note.trim() : "";
+        const validUntilText = formatTime(data.valid_until);
         const heading = label && label !== "Guest" ? label : "DoorShare";
         app.innerHTML = `
           <h1>${esc(heading)}</h1>
           <p class="subtitle">${esc(t("tap_to_open"))}</p>
+          ${note ? `<p class="note">${esc(note)}</p>` : ""}
           <div class="stack" id="doorList"></div>
+          ${validUntilText ? `<p class="validity">${esc(t("valid_until", { time: validUntilText }))}</p>` : ""}
           <div class="msg" id="feedback" role="status" aria-live="polite"></div>
           ${pinRequired ? `<button class="link-btn" id="logoutBtn" type="button">${esc(t("logout"))}</button>` : ""}
         `;
@@ -590,11 +648,11 @@
           try {
             const res = await callApi({ action: "set_pin", pin: p1 });
             if (res.ok) {
-              renderDoors(res.data.doors || [], res.data.label, Boolean(res.data.pin_required));
+              renderDoors(res.data);
             } else {
               submitBtn.disabled = false;
               submitBtn.textContent = t("save_pin");
-              handleStatusError(res.status, feedback);
+              handleStatusError(res.status, feedback, res.data);
             }
           } catch (_) {
             submitBtn.disabled = false;
@@ -634,13 +692,13 @@
           try {
             const res = await callApi({ action: "verify_pin", pin });
             if (res.ok) {
-              renderDoors(res.data.doors || [], res.data.label, Boolean(res.data.pin_required));
+              renderDoors(res.data);
             } else {
               submitBtn.disabled = false;
               submitBtn.textContent = t("continue_btn");
               pinInput.value = "";
               pinInput.focus();
-              handleStatusError(res.status, feedback);
+              handleStatusError(res.status, feedback, res.data);
             }
           } catch (_) {
             submitBtn.disabled = false;
@@ -651,7 +709,7 @@
         });
       }
 
-      function handleStatusError(status, feedbackEl) {
+      function handleStatusError(status, feedbackEl, data = {}) {
         if (status === "invalid_pin") {
           feedbackEl.className = "msg error";
           feedbackEl.textContent = t("pin_wrong_err");
@@ -665,6 +723,8 @@
           renderError(t("locked_title"), t("locked_msg"));
         } else if (status === "rate_limited") {
           renderError(t("rate_title"), t("rate_msg"), true);
+        } else if (status === "not_yet_valid") {
+          renderError(t("not_yet_title"), t("not_yet_msg", { time: formatTime(data.valid_from) }), true);
         } else if (status === "invalid_or_expired") {
           renderError(t("unavail_title"), t("unavail_msg"));
         } else {
@@ -681,11 +741,13 @@
         try {
           const res = await callApi({ action: "info" });
           if (res.ok) {
-            renderDoors(res.data.doors || [], res.data.label, Boolean(res.data.pin_required));
+            renderDoors(res.data);
           } else if (res.status === "pin_setup_required") {
             renderPinSetup();
           } else if (res.status === "pin_required") {
             renderPinEntry();
+          } else if (res.status === "not_yet_valid") {
+            renderError(t("not_yet_title"), t("not_yet_msg", { time: formatTime(res.data.valid_from) }), true);
           } else if (res.status === "locked_out") {
             renderError(t("locked_title"), t("locked_msg"));
           } else if (res.status === "rate_limited") {

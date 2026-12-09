@@ -399,3 +399,84 @@ def test_removed_configured_door_cannot_be_opened_by_existing_link() -> None:
     assert res.status == 403
     assert res.payload == {"ok": False, "status": "door_not_allowed"}
     assert opened == []
+
+
+def test_scheduled_link_returns_valid_from_and_active_returns_expiry_and_note() -> None:
+    now = [datetime(2026, 12, 9, 12, 0, 0, tzinfo=UTC)]
+    reg = LinkRegistry(clock=lambda: now[0])
+    lim = IpRateLimiter(max_failures=10, window_seconds=60, clock=lambda: now[0])
+    denied: list[tuple[str, str]] = []
+    start = now[0] + timedelta(hours=2)
+    end = now[0] + timedelta(hours=6)
+
+    link = reg.create_link(
+        label="Sarah",
+        doors=["button.building_entrance"],
+        valid_from=start,
+        valid_until=end,
+        note="  Push firmly — 3rd floor left  ",
+    )
+
+    async def on_denied(item: ShareLink, reason: str) -> None:
+        denied.append((item.label, reason))
+
+    async def noop_open(item: ShareLink, door: str) -> None:
+        pass
+
+    async def noop_alert(item: ShareLink) -> None:
+        pass
+
+    async def noop_save() -> None:
+        pass
+
+    # Before valid_from: friendly not_yet_valid with start timestamp, no doors/label/note leaked
+    early = _run(
+        process_guest_api(
+            headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8123"},
+            host="localhost:8123",
+            client_ip="10.0.0.9",
+            device_cookie=None,
+            body={"action": "info", "token": link.token},
+            registry=reg,
+            rate_limiter=lim,
+            resolve_doors=lambda ids: [{"entity_id": d, "name": d} for d in ids],
+            on_open=noop_open,
+            on_alert=noop_alert,
+            on_denied=on_denied,
+            on_save=noop_save,
+        )
+    )
+    assert early.status == 403
+    assert early.payload == {
+        "ok": False,
+        "status": "not_yet_valid",
+        "valid_from": start.isoformat(),
+    }
+    assert denied == [("Sarah", "not_yet_valid")]
+
+    # Once active: returns valid_until and trimmed note
+    now[0] = start + timedelta(minutes=1)
+    active = _run(
+        process_guest_api(
+            headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8123"},
+            host="localhost:8123",
+            client_ip="10.0.0.9",
+            device_cookie=None,
+            body={"action": "info", "token": link.token},
+            registry=reg,
+            rate_limiter=lim,
+            resolve_doors=lambda ids: [{"entity_id": d, "name": d} for d in ids],
+            on_open=noop_open,
+            on_alert=noop_alert,
+            on_denied=on_denied,
+            on_save=noop_save,
+        )
+    )
+    assert active.status == 200
+    assert active.payload["valid_until"] == end.isoformat()
+    assert active.payload["note"] == "Push firmly — 3rd floor left"
+
+    # Persistence round-trip preserves note
+    reloaded = LinkRegistry(clock=lambda: now[0])
+    reloaded.load(reg.dump())
+    assert reloaded.list_links()[0].note == "Push firmly — 3rd floor left"

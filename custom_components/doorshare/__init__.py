@@ -155,11 +155,15 @@ def resolve_door_info(
 
 
 async def async_trigger_door(hass: HomeAssistant, entity_id: str) -> None:
-    """Trigger a configured lock, button, script, or switch entity."""
+    """Trigger a configured lock, button, cover, script, or switch entity."""
     domain = entity_id.split(".", 1)[0]
     if domain == "button":
         await hass.services.async_call(
             "button", "press", {"entity_id": entity_id}, blocking=True
+        )
+    elif domain == "cover":
+        await hass.services.async_call(
+            "cover", "open_cover", {"entity_id": entity_id}, blocking=True
         )
     elif domain == "script":
         await hass.services.async_call(
@@ -325,6 +329,7 @@ def _register_services(hass: HomeAssistant) -> None:
                 valid_until=valid_until,
                 pin_required=pin_required,
                 pin=call.data.get("pin"),
+                note=str(call.data.get("note", "")),
             )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
@@ -338,6 +343,7 @@ def _register_services(hass: HomeAssistant) -> None:
                 link.valid_until.isoformat() if link.valid_until else None
             ),
             "pin_required": link.pin_required,
+            "note": link.note,
         }
 
     async def handle_revoke_link(call: ServiceCall) -> None:
@@ -370,6 +376,7 @@ def _register_services(hass: HomeAssistant) -> None:
                 vol.Optional("permanent", default=False): bool,
                 vol.Optional("pin_required"): bool,
                 vol.Optional("pin"): str,
+                vol.Optional("note", default=""): str,
             }
         ),
         supports_response=SupportsResponse.ONLY,
