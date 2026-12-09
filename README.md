@@ -53,6 +53,10 @@ Guests tap their link in any mobile browser—no app install or Home Assistant l
 2. Select the door entities you want to share (`lock`, `button`, `switch`, or `script`).
 3. Leave **Public base URL** empty to auto-detect your Home Assistant external URL (e.g., Nabu Casa `https://<id>.ui.nabu.casa`), or set a custom base URL if desired.
 
+<p align="center">
+  <img src="assets/screenshots/ha-settings.png" alt="DoorShare integration settings in Home Assistant" width="660" />
+</p>
+
 ### Supported Entity Actions
 - `button.*` → `button.press`
 - `switch.*` → `switch.turn_on`
@@ -63,11 +67,18 @@ Guests tap their link in any mobile browser—no app install or Home Assistant l
 
 ### Creating & Sharing Links in Home Assistant
 Open **Settings → Devices & Services → DoorShare → Configure**:
-- **Create new link**: Pick door(s), duration, optional label, and optional PIN → scan the **QR code** in person or copy the URL.
+- **Create new link**: Pick door(s), duration (`15m`, `1h`, `Today`, `Weekend`, `Permanent`, or `Custom`), optional label, and optional self-service PIN.
+- **Share immediately**: Scan the **QR code** in person or copy the generated URL.
 - **Manage active links**: Re-show a link's QR/URL, reset a forgotten PIN, or revoke a link immediately.
 
 <p align="center">
-  <img src="assets/screenshots/ha-qr-code.png" alt="Share link ready with QR code in Home Assistant" width="680" />
+  <img src="assets/screenshots/ha-create-link.png" alt="Create new DoorShare link" width="420" />
+  &nbsp;
+  <img src="assets/screenshots/ha-qr-code.png" alt="Share link ready with QR code" width="420" />
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/ha-manage-links.png" alt="Manage active DoorShare links" width="660" />
 </p>
 
 ### Managing Links as Native Home Assistant Devices

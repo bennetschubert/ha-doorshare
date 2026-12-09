@@ -132,8 +132,31 @@ def _login_ha(page: Page, username: str, password: str) -> None:
         page.wait_for_load_state("networkidle")
 
 
+def _open_configure_menu_item(
+    page: Page, en_label: str, de_label: str
+) -> None:
+    """Open DoorShare's Configure menu and click a specific menu item."""
+    page.get_by_role("button", name="Configure").or_(
+        page.get_by_role("button", name="Konfigurieren")
+    ).first.click()
+    page.wait_for_timeout(600)
+    page.get_by_text(en_label).or_(page.get_by_text(de_label)).first.click()
+    page.wait_for_timeout(700)
+
+
+def _close_dialog(page: Page) -> None:
+    close_btn = page.get_by_role("button", name="Close").or_(
+        page.get_by_role("button", name="Schließen")
+    )
+    if close_btn.count() > 0:
+        close_btn.first.click()
+    else:
+        page.keyboard.press("Escape")
+    page.wait_for_timeout(500)
+
+
 def capture_ha_screenshots(username: str, password: str) -> None:
-    """Capture Home Assistant Device page and QR code dialog screenshots."""
+    """Capture Home Assistant config flow, QR code, and device screenshots."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -147,18 +170,26 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         _login_ha(page, username, password)
         page.wait_for_timeout(1200)
 
-        # 1. Open Configure -> Manage active links -> Show link (QR code dialog)
-        configure_btn = page.get_by_role("button", name="Configure").or_(
-            page.get_by_role("button", name="Konfigurieren")
-        ).first
-        configure_btn.click()
-        page.wait_for_timeout(600)
+        # 1. Integration settings (same form as initial setup)
+        _open_configure_menu_item(
+            page, "Integration settings", "Integrationseinstellungen"
+        )
+        page.screenshot(path=str(OUT_DIR / "ha-settings.png"))
+        print("Saved", OUT_DIR / "ha-settings.png")
+        _close_dialog(page)
 
-        manage_item = page.get_by_text("Manage active links").or_(
-            page.get_by_text("Aktive Links verwalten")
-        ).first
-        manage_item.click()
-        page.wait_for_timeout(600)
+        # 2. Create new link form
+        _open_configure_menu_item(page, "Create new link", "Neuen Link erstellen")
+        page.screenshot(path=str(OUT_DIR / "ha-create-link.png"))
+        print("Saved", OUT_DIR / "ha-create-link.png")
+        _close_dialog(page)
+
+        # 3. Manage active links -> 4. Share link ready (QR code)
+        _open_configure_menu_item(
+            page, "Manage active links", "Aktive Links verwalten"
+        )
+        page.screenshot(path=str(OUT_DIR / "ha-manage-links.png"))
+        print("Saved", OUT_DIR / "ha-manage-links.png")
 
         submit_btn = page.get_by_role("button", name="Submit").or_(
             page.get_by_role("button", name="Absenden")
@@ -172,7 +203,7 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         page.screenshot(path=str(OUT_DIR / "ha-qr-code.png"))
         print("Saved", OUT_DIR / "ha-qr-code.png")
 
-        # Navigate directly to the first DoorShare link device page
+        # 5. Navigate directly to the first DoorShare link device page
         href = page.locator('a[href*="/config/devices/device/"]').first.get_attribute(
             "href"
         )

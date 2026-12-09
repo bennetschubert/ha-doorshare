@@ -60,7 +60,7 @@ With the local dev container running (`docker compose -f dev/docker-compose.yml 
 .venv/bin/python dev/capture_screenshots.py
 ```
 
-This regenerates both the guest mobile screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`) and the Home Assistant UI screenshots (`ha-qr-code.png`, `ha-device.png`). Pass `--guest-only` to regenerate only the offline guest screenshots.
+This regenerates both the guest mobile screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`) and the Home Assistant UI screenshots (`ha-settings.png`, `ha-create-link.png`, `ha-manage-links.png`, `ha-qr-code.png`, `ha-device.png`). Pass `--guest-only` to regenerate only the offline guest screenshots.
 
 ## Repository Layout
 
