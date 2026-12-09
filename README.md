@@ -60,11 +60,10 @@
 ### 1. Create & Share a Link in Home Assistant
 Open **Settings → Devices & Services → DoorShare → Configure → Create new link**. Pick the door(s), duration, optional guest label, and optional self-service PIN. DoorShare immediately generates a unique link and a scannable **QR code**.
 
-<p align="center">
-  <img src="assets/screenshots/ha-create-link.png" alt="Create new DoorShare link" width="420" />
-  &nbsp;
-  <img src="assets/screenshots/ha-qr-code.png" alt="Share link ready with QR code" width="420" />
-</p>
+| **Create a New Link** | **Share Link or Scan QR Code** |
+| :---: | :---: |
+| <img src="assets/screenshots/ha-create-link.png" alt="Create new DoorShare link" width="420" /> | <img src="assets/screenshots/ha-qr-code.png" alt="Share link ready with QR code" width="420" /> |
+| Choose allowed doors, duration, optional label, and optional PIN. | Copy the generated link or scan the QR code in person. |
 
 ### 2. What Your Guest Sees When Opening the Link
 Opening that link in any mobile browser goes straight to a clean, frameless door opener scoped strictly to the doors you selected—no app, no login, and **no PIN required by default**. It adapts automatically to light/dark mode and browser language (`en`/`de`).
@@ -80,13 +79,10 @@ If you want extra protection (for example on permanent neighbour links), you can
 - **Quick adjustments on the Link's Device page**: Every active link gets a native HA device with live **Sensors** (`Status`, `Last used`, `Uses`), reversible **Configuration** controls (`Enabled` to temporarily pause a link, per-door `Allow …` switches, `Require PIN`, `Valid until`), and its own **Activity / Logbook** feed.
 - **Re-share, reset PIN, or revoke**: Open **Configure → Manage active links** to show the QR/URL again, reset a forgotten PIN, or permanently revoke a link (expired and revoked links automatically clean up their HA entities).
 
-<p align="center">
-  <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="660" />
-</p>
-
-<p align="center">
-  <img src="assets/screenshots/ha-manage-links.png" alt="Manage active DoorShare links" width="660" />
-</p>
+| **Native Link Device Page** | **Manage Active Links** |
+| :---: | :---: |
+| <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="420" /> | <img src="assets/screenshots/ha-manage-links.png" alt="Manage active DoorShare links" width="420" /> |
+| Live sensors, Activity logbook, and reversible switches (`Enabled`, per-door access, `Require PIN`, `Valid until`). | Re-show a link's QR/URL, reset a forgotten PIN, or permanently revoke a link. |
 
 ### 4. 1-Tap Sharing with Apple Shortcuts (iOS)
 Use the `doorshare.create_link` service (returns `{ id, url, label, doors, valid_until, pin_required }`):
