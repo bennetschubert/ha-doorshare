@@ -144,5 +144,79 @@
         "revoke": "Link intrekken"
       }
     }
+  },
+  "services": {
+    "create_link": {
+      "name": "Deellink maken",
+      "description": "Maakt een tijdelijke of permanente deurtoegangslink en geeft de URL terug.",
+      "fields": {
+        "label": {
+          "name": "Label",
+          "description": "Optionele naam van gast of buur (standaard \"Guest\")."
+        },
+        "doors": {
+          "name": "Deuren",
+          "description": "Geconfigureerde deurentiteiten om toe te staan (standaard de eerste geconfigureerde deur)."
+        },
+        "duration_minutes": {
+          "name": "Duur (minuten)",
+          "description": "Geldigheid in minuten vanaf nu (standaard 15 als permanent en geldig tot niet zijn ingesteld)."
+        },
+        "permanent": {
+          "name": "Permanent",
+          "description": "Maakt een permanente link tot intrekking (schakelt standaard pincode in)."
+        },
+        "valid_from": {
+          "name": "Geldig vanaf",
+          "description": "Optioneel ISO-starttijdstip."
+        },
+        "valid_until": {
+          "name": "Geldig tot",
+          "description": "Optioneel ISO-eindtijdstip (wordt genegeerd als permanent aan staat)."
+        },
+        "pin_required": {
+          "name": "Pincode vereisen",
+          "description": "Bepaalt of de ontvanger bij het eerste gebruik een 4–6-cijferige pincode moet kiezen."
+        },
+        "pin": {
+          "name": "Initiële pincode (optioneel)",
+          "description": "Optionele vooraf ingestelde 4–6-cijferige pincode (schakelt pincodebeveiliging automatisch in; laat leeg voor eigen keuze)."
+        },
+        "note": {
+          "name": "Notitie voor gast (optioneel)",
+          "description": "Optionele korte instructie op de gastpagina (bijv. \"Stevig duwen — 3e verdieping links\")."
+        }
+      }
+    },
+    "list_links": {
+      "name": "Actieve deellinks ophalen",
+      "description": "Geeft niet-geheime metadata van actieve en geplande DoorShare-links terug (nooit tokens of pincodes).",
+      "fields": {
+        "label": {
+          "name": "Filteren op label (optioneel)",
+          "description": "Hoofdletterongevoelig filter op het linklabel (bijv. \"Airbnb\" of \"Sarah\")."
+        }
+      }
+    },
+    "revoke_link": {
+      "name": "Deellink intrekken",
+      "description": "Trekt een actieve link direct in en meldt alle vertrouwde apparaten af.",
+      "fields": {
+        "link_id": {
+          "name": "Link-ID",
+          "description": "Het link_id-attribuut van een DoorShare-sensor of uit de create_link-respons."
+        }
+      }
+    },
+    "reset_pin": {
+      "name": "Pincode van link resetten",
+      "description": "Wist de pincode en vertrouwde apparaten zodat de ontvanger bij het volgende bezoek een nieuwe pincode kan kiezen.",
+      "fields": {
+        "link_id": {
+          "name": "Link-ID",
+          "description": "Het link_id-attribuut van een met pincode beveiligde DoorShare-sensor."
+        }
+      }
+    }
   }
 }

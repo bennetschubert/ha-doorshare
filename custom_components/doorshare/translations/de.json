@@ -144,5 +144,79 @@
         "revoke": "Link widerrufen"
       }
     }
+  },
+  "services": {
+    "create_link": {
+      "name": "Freigabelink erstellen",
+      "description": "Erstellt einen temporären oder dauerhaften Türzugangslink und gibt dessen URL zurück.",
+      "fields": {
+        "label": {
+          "name": "Bezeichnung",
+          "description": "Optionaler Gast- oder Nachbarname (Standard: \"Guest\")."
+        },
+        "doors": {
+          "name": "Türen",
+          "description": "Freizugebende konfigurierte Tür-Entitäten (Standard: die erste konfigurierte Tür)."
+        },
+        "duration_minutes": {
+          "name": "Dauer (Minuten)",
+          "description": "Gültigkeit in Minuten ab jetzt (Standard: 15, wenn weder dauerhaft noch gültig bis gesetzt ist)."
+        },
+        "permanent": {
+          "name": "Dauerhaft",
+          "description": "Erstellt einen dauerhaften Link bis zum Widerruf (aktiviert standardmäßig den PIN-Schutz)."
+        },
+        "valid_from": {
+          "name": "Gültig ab",
+          "description": "Optionaler ISO-Startzeitpunkt."
+        },
+        "valid_until": {
+          "name": "Gültig bis",
+          "description": "Optionaler ISO-Endzeitpunkt (wird ignoriert, wenn dauerhaft aktiv ist)."
+        },
+        "pin_required": {
+          "name": "PIN erforderlich",
+          "description": "Legt fest, ob der Empfänger beim ersten Öffnen eine 4–6-stellige PIN festlegen muss."
+        },
+        "pin": {
+          "name": "Start-PIN (optional)",
+          "description": "Optionale 4–6-stellige PIN als Vorgabe (aktiviert automatisch den PIN-Schutz; leer lassen für Selbstvergabe)."
+        },
+        "note": {
+          "name": "Hinweis für den Gast (optional)",
+          "description": "Optionaler kurzer Hinweis auf der Gastseite (z. B. \"Kräftig drücken — 3. OG links\")."
+        }
+      }
+    },
+    "list_links": {
+      "name": "Aktive Freigabelinks auflisten",
+      "description": "Gibt nicht-geheime Metadaten aller aktiven und geplanten DoorShare-Links zurück (ohne Tokens oder PINs).",
+      "fields": {
+        "label": {
+          "name": "Nach Bezeichnung filtern (optional)",
+          "description": "Groß-/Kleinschreibung-unabhängiger Filter für die Link-Bezeichnung (z. B. \"Airbnb\" oder \"Sarah\")."
+        }
+      }
+    },
+    "revoke_link": {
+      "name": "Freigabelink widerrufen",
+      "description": "Widerruft einen aktiven Link sofort und meldet alle vertrauenswürdigen Geräte ab.",
+      "fields": {
+        "link_id": {
+          "name": "Link-ID",
+          "description": "Das link_id-Attribut eines DoorShare-Sensors oder aus der create_link-Antwort."
+        }
+      }
+    },
+    "reset_pin": {
+      "name": "Link-PIN zurücksetzen",
+      "description": "Löscht die PIN und alle vertrauenswürdigen Geräte, sodass der Empfänger beim nächsten Öffnen eine neue PIN vergeben kann.",
+      "fields": {
+        "link_id": {
+          "name": "Link-ID",
+          "description": "Das link_id-Attribut eines PIN-geschützten DoorShare-Sensors."
+        }
+      }
+    }
   }
 }

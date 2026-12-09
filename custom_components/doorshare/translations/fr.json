@@ -144,5 +144,79 @@
         "revoke": "Révoquer le lien"
       }
     }
+  },
+  "services": {
+    "create_link": {
+      "name": "Créer un lien de partage",
+      "description": "Crée un lien d'accès temporaire ou permanent et renvoie son URL.",
+      "fields": {
+        "label": {
+          "name": "Nom",
+          "description": "Nom facultatif de l'invité ou du voisin (\"Guest\" par défaut)."
+        },
+        "doors": {
+          "name": "Portes",
+          "description": "Entités de porte configurées à autoriser (première porte configurée par défaut)."
+        },
+        "duration_minutes": {
+          "name": "Durée (minutes)",
+          "description": "Validité en minutes à partir de maintenant (15 par défaut si ni permanent ni valide jusqu'au n'est défini)."
+        },
+        "permanent": {
+          "name": "Permanent",
+          "description": "Crée un lien permanent valide jusqu'à révocation (active la protection PIN par défaut)."
+        },
+        "valid_from": {
+          "name": "Valide à partir du",
+          "description": "Horodatage ISO de début (facultatif)."
+        },
+        "valid_until": {
+          "name": "Valide jusqu'au",
+          "description": "Horodatage ISO de fin (ignoré si permanent est activé)."
+        },
+        "pin_required": {
+          "name": "Code PIN requis",
+          "description": "Définit si le destinataire doit choisir un code PIN de 4 à 6 chiffres à la première ouverture."
+        },
+        "pin": {
+          "name": "Code PIN initial (facultatif)",
+          "description": "Code PIN de 4 à 6 chiffres prédéfini (active automatiquement le code PIN ; laisser vide pour le libre choix)."
+        },
+        "note": {
+          "name": "Note pour l'invité (facultatif)",
+          "description": "Courte instruction affichée sur la page invité (ex. \"Poussez fort — 3e étage à gauche\")."
+        }
+      }
+    },
+    "list_links": {
+      "name": "Lister les liens actifs",
+      "description": "Renvoie les métadonnées non secrètes des liens DoorShare actifs et planifiés (sans jetons ni codes PIN).",
+      "fields": {
+        "label": {
+          "name": "Filtrer par nom (facultatif)",
+          "description": "Filtre insensible à la casse sur le nom du lien (ex. \"Airbnb\" ou \"Sarah\")."
+        }
+      }
+    },
+    "revoke_link": {
+      "name": "Révoquer un lien",
+      "description": "Révoque immédiatement un lien actif et invalide tous les appareils de confiance.",
+      "fields": {
+        "link_id": {
+          "name": "ID du lien",
+          "description": "L'attribut link_id d'un capteur DoorShare ou de la réponse create_link."
+        }
+      }
+    },
+    "reset_pin": {
+      "name": "Réinitialiser le code PIN",
+      "description": "Efface le code PIN et les appareils de confiance afin que le destinataire puisse en définir un nouveau.",
+      "fields": {
+        "link_id": {
+          "name": "ID du lien",
+          "description": "L'attribut link_id d'un capteur DoorShare protégé par code PIN."
+        }
+      }
+    }
   }
 }

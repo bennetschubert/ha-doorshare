@@ -144,5 +144,79 @@
         "revoke": "Revoke link"
       }
     }
+  },
+  "services": {
+    "create_link": {
+      "name": "Create share link",
+      "description": "Create a temporary or permanent door-access link and return its URL.",
+      "fields": {
+        "label": {
+          "name": "Label",
+          "description": "Optional guest or neighbour name (defaults to \"Guest\")."
+        },
+        "doors": {
+          "name": "Doors",
+          "description": "Configured door entity IDs to allow (defaults to the first configured door)."
+        },
+        "duration_minutes": {
+          "name": "Duration (minutes)",
+          "description": "Validity in minutes from now (defaults to 15 if neither permanent nor valid_until is set)."
+        },
+        "permanent": {
+          "name": "Permanent",
+          "description": "Create a permanent link valid until manually revoked (defaults to pin_required=on)."
+        },
+        "valid_from": {
+          "name": "Valid from",
+          "description": "Optional ISO start timestamp."
+        },
+        "valid_until": {
+          "name": "Valid until",
+          "description": "Optional ISO end timestamp (ignored if permanent is true)."
+        },
+        "pin_required": {
+          "name": "Require PIN",
+          "description": "Override whether the recipient must set a 4–6 digit self-service PIN on first open."
+        },
+        "pin": {
+          "name": "Initial PIN (optional)",
+          "description": "Optional 4–6 digit PIN to pre-set on the link (automatically enables PIN protection; leave empty for self-service setup)."
+        },
+        "note": {
+          "name": "Guest note (optional)",
+          "description": "Optional short arrival note shown on the guest page (e.g. \"Push firmly when it buzzes — 3rd floor left\")."
+        }
+      }
+    },
+    "list_links": {
+      "name": "List active share links",
+      "description": "Return non-secret metadata for active and scheduled DoorShare links (tokens and PINs are never returned).",
+      "fields": {
+        "label": {
+          "name": "Filter by label (optional)",
+          "description": "Case-insensitive substring filter on the link label (e.g. \"Airbnb\" or \"Sarah\")."
+        }
+      }
+    },
+    "revoke_link": {
+      "name": "Revoke share link",
+      "description": "Immediately revoke an active link and invalidate all trusted device cookies.",
+      "fields": {
+        "link_id": {
+          "name": "Link ID",
+          "description": "The link_id attribute from a DoorShare sensor or create_link response."
+        }
+      }
+    },
+    "reset_pin": {
+      "name": "Reset link PIN",
+      "description": "Clear a link's PIN and trusted devices so the recipient can set a new PIN on next open.",
+      "fields": {
+        "link_id": {
+          "name": "Link ID",
+          "description": "The link_id attribute from a PIN-protected DoorShare sensor."
+        }
+      }
+    }
   }
 }

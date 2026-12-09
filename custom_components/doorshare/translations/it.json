@@ -144,5 +144,79 @@
         "revoke": "Revoca link"
       }
     }
+  },
+  "services": {
+    "create_link": {
+      "name": "Crea link di condivisione",
+      "description": "Crea un link di accesso temporaneo o permanente e restituisce il suo URL.",
+      "fields": {
+        "label": {
+          "name": "Etichetta",
+          "description": "Nome opzionale dell'ospite o del vicino (\"Guest\" predefinito)."
+        },
+        "doors": {
+          "name": "Porte",
+          "description": "Entità porta configurate da consentire (predefinita la prima porta configurata)."
+        },
+        "duration_minutes": {
+          "name": "Durata (minuti)",
+          "description": "Validità in minuti da ora (15 predefiniti se né permanente né valido fino a sono impostati)."
+        },
+        "permanent": {
+          "name": "Permanente",
+          "description": "Crea un link permanente fino alla revoca manuale (attiva il PIN per impostazione predefinita)."
+        },
+        "valid_from": {
+          "name": "Valido da",
+          "description": "Timestamp ISO di inizio (opzionale)."
+        },
+        "valid_until": {
+          "name": "Valido fino a",
+          "description": "Timestamp ISO di fine (ignorato se permanente è attivo)."
+        },
+        "pin_required": {
+          "name": "Richiedi PIN",
+          "description": "Stabilisce se il destinatario deve impostare un PIN di 4–6 cifre alla prima apertura."
+        },
+        "pin": {
+          "name": "PIN iniziale (opzionale)",
+          "description": "PIN opzionale di 4–6 cifre preimpostato (attiva automaticamente la protezione PIN; lascia vuoto per la scelta autonoma)."
+        },
+        "note": {
+          "name": "Nota per l'ospite (opzionale)",
+          "description": "Breve istruzione mostrata sulla pagina ospite (es. \"Spingi forte — 3° piano a sinistra\")."
+        }
+      }
+    },
+    "list_links": {
+      "name": "Elenca link attivi",
+      "description": "Restituisce metadati non segreti per i link DoorShare attivi e programmati (mai token o PIN).",
+      "fields": {
+        "label": {
+          "name": "Filtra per etichetta (opzionale)",
+          "description": "Filtro non sensibile a maiuscole/minuscole sull'etichetta del link (es. \"Airbnb\" o \"Sarah\")."
+        }
+      }
+    },
+    "revoke_link": {
+      "name": "Revoca link",
+      "description": "Revoca immediatamente un link attivo e invalida tutti i dispositivi attendibili.",
+      "fields": {
+        "link_id": {
+          "name": "ID del link",
+          "description": "L'attributo link_id di un sensore DoorShare o della risposta create_link."
+        }
+      }
+    },
+    "reset_pin": {
+      "name": "Reimposta PIN del link",
+      "description": "Cancella il PIN e i dispositivi attendibili così il destinatario potrà sceglierne uno nuovo alla prossima apertura.",
+      "fields": {
+        "link_id": {
+          "name": "ID del link",
+          "description": "L'attributo link_id di un sensore DoorShare protetto da PIN."
+        }
+      }
+    }
   }
 }
