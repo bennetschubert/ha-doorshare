@@ -17,6 +17,7 @@ create_link:
             - lock
             - button
             - script
+            - switch
           multiple: true
     duration_minutes:
       name: Duration (minutes)

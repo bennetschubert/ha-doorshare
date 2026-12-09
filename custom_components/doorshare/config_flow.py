@@ -45,7 +45,7 @@ def _build_settings_schema(defaults: dict[str, Any] | None = None) -> vol.Schema
                 CONF_DOORS, default=defaults.get(CONF_DOORS, [])
             ): EntitySelector(
                 EntitySelectorConfig(
-                    domain=["lock", "button", "script"],
+                    domain=["lock", "button", "script", "switch"],
                     multiple=True,
                 )
             ),

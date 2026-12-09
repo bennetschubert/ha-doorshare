@@ -1,7 +1,7 @@
 {
   "domain": "doorshare",
   "name": "DoorShare",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "documentation": "https://github.com/bennetschubert/ha-doorshare",
   "issue_tracker": "https://github.com/bennetschubert/ha-doorshare/issues",
   "codeowners": ["@bennetschubert"],

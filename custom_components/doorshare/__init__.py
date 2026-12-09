@@ -153,7 +153,7 @@ def resolve_door_info(
 
 
 async def async_trigger_door(hass: HomeAssistant, entity_id: str) -> None:
-    """Trigger a configured lock, button, or script entity."""
+    """Trigger a configured lock, button, script, or switch entity."""
     domain = entity_id.split(".", 1)[0]
     if domain == "button":
         await hass.services.async_call(
@@ -162,6 +162,10 @@ async def async_trigger_door(hass: HomeAssistant, entity_id: str) -> None:
     elif domain == "script":
         await hass.services.async_call(
             "script", "turn_on", {"entity_id": entity_id}, blocking=True
+        )
+    elif domain == "switch":
+        await hass.services.async_call(
+            "switch", "turn_on", {"entity_id": entity_id}, blocking=True
         )
     elif domain == "lock":
         state = hass.states.get(entity_id)

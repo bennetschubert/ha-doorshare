@@ -46,8 +46,9 @@ flowchart LR
   - Optional *"Custom"* toggle for explicit start/end dates.
   - Permanent links (`valid_until = null`) stay valid until manually revoked—each neighbour gets their own unique token so a lost phone or move-out can be revoked individually.
 - **Per-lock selection**:
-  - Integration config lets you pick any `lock`, `button`, or `script` entity (auto-detecting HA's external/Nabu Casa base URL by default, with optional override):
+  - Integration config lets you pick any `lock`, `button`, `switch`, or `script` entity (auto-detecting HA's external/Nabu Casa base URL by default, with optional override):
     - `button.*` → `button.press`
+    - `switch.*` → `switch.turn_on`
     - `lock.*` → `lock.open` (falls back to `lock.unlock` if unlatch isn't supported)
     - `script.*` → `script.turn_on` (escape hatch for custom buzzer/door logic)
   - Door labels shown on the guest page default to each entity's Home Assistant `friendly_name`.
