@@ -45,7 +45,7 @@ Let people into your building or home **without** handing out spare keys, instal
 - **Per-door scoping**: Works with any Home Assistant `lock`, `button`, `switch`, or `script` entity (e.g., building buzzer only for deliveries/neighbours, building + flat door for friends).
 - **Flexible lifetimes**: Quick presets (`15m`, `1h`, `Today`, `Weekend`, `Permanent`) or custom start/end date ranges.
 - **Self-service PIN + trusted devices**: Optional per-link 4–6 digit PIN chosen by the recipient on first open. Trusted devices get 1-tap unlocking via an `HttpOnly; SameSite=Strict` cookie (up to 10 devices per link), while forwarded links are blocked by the PIN.
-- **Zero-friction guest page**: Frameless mobile web page with automatic dark/light mode and browser language detection (`en`/`de`).
+- **Zero-friction guest page**: Frameless mobile web page with automatic dark/light mode and browser language detection (`en`, `de`, `fr`, `es`, `nl`, `it`).
 - **Rich messenger link previews**: Built-in Open Graph metadata & preview card so links look clean and trustworthy in WhatsApp, iMessage, Signal, and Telegram—without leaking guest names or doors.
 - **Native Home Assistant integration**: Manage links and QR codes in **Configure**, control active links via auto-cleaned HA devices (`Status`, `Last used`, `Uses`, `Enabled`, per-door switches, `Require PIN`, `Valid until`), and trigger automations via native HA events.
 - **Admin-only services**: `doorshare.create_link` (returns `{ id, url, ... }`), `doorshare.revoke_link`, and `doorshare.reset_pin` for automations, scripts, and custom triggers.
@@ -97,14 +97,14 @@ Open **Settings → Devices & Services → DoorShare → Configure → Create ne
 | Choose allowed doors, duration, optional label, and optional PIN. | Copy the generated link or scan the QR code in person. | Links render a branded, privacy-safe preview in WhatsApp, iMessage, Signal, and Telegram. |
 
 ### 2. What Your Guest Sees When Opening the Link
-Opening that link in any mobile browser goes straight to a clean, frameless door opener scoped strictly to the doors you selected—no app, no login, and **no PIN required by default**. It adapts automatically to light/dark mode and browser language (`en`/`de`).
+Opening that link in any mobile browser goes straight to a clean, frameless door opener scoped strictly to the doors you selected—no app, no login, and **no PIN required by default**. It adapts automatically to light/dark mode and browser language (`en`, `de`, `fr`, `es`, `nl`, `it`).
 
 If you want extra protection (for example on permanent neighbour links), you can **optionally** protect a link with a 4–6 digit PIN: either pre-set a PIN when creating the link, or enable **Require PIN** and leave the PIN empty so the recipient chooses their own on first open. Trusted devices get 1-tap access afterwards, while anyone else opening a forwarded link is blocked by the PIN.
 
 | **Open Doors (Dark Mode)** | **Automatic Light Mode** | **Optional: Set PIN (First Open)** | **Optional: Enter PIN (New Device)** |
 | :---: | :---: | :---: | :---: |
 | <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="190" /> | <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="190" /> | <img src="assets/screenshots/guest-pin.png" alt="Optional Self-Service PIN Setup" width="190" /> | <img src="assets/screenshots/guest-pin-entry.png" alt="Optional PIN Entry on New Device" width="190" /> |
-| Default experience: 1-tap door buttons with no login or PIN required. | Automatically follows the guest's OS light/dark theme and browser language (`en`/`de`). | Optional per-link PIN: on first open, the recipient sets their own 4–6 digit PIN. | Forwarded links or new devices must enter the PIN before any doors are shown. |
+| Default experience: 1-tap door buttons with no login or PIN required. | Automatically follows the guest's OS light/dark theme and browser language (`en`/`de`/`fr`/`es`/`nl`/`it`). | Optional per-link PIN: on first open, the recipient sets their own 4–6 digit PIN. | Forwarded links or new devices must enter the PIN before any doors are shown. |
 
 ### 3. Manage, Pause, or Revoke Links Anytime
 - **Quick adjustments on the Link's Device page**: Every active link gets a native HA device with live **Sensors** (`Status`, `Last used`, `Uses`), reversible **Configuration** controls (`Enabled` to temporarily pause a link, per-door `Allow …` switches, `Require PIN`, `Valid until`), and its own **Activity / Logbook** feed.

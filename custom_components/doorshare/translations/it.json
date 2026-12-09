@@ -1,0 +1,139 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configura DoorShare",
+        "description": "Scegli le entità porta che desideri condividere tramite link temporanei o permanenti.",
+        "data": {
+          "doors": "Entità porta",
+          "base_url": "URL pubblico di base (opzionale, usa l'URL esterno di Home Assistant)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DoorShare è già configurato."
+    },
+    "error": {
+      "no_doors_selected": "Seleziona almeno un'entità porta."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DoorShare",
+        "menu_options": {
+          "create_link": "Crea nuovo link",
+          "manage_links": "Gestisci link attivi",
+          "settings": "Impostazioni integrazione"
+        }
+      },
+      "create_link": {
+        "title": "Crea nuovo link",
+        "description": "Scegli quali porte condividere e per quanto tempo il link rimane valido.",
+        "data": {
+          "doors": "Porte",
+          "duration": "Durata",
+          "label": "Nome ospite (opzionale, es. DHL, Sarah)",
+          "pin_required": "Richiedi PIN (lascia vuoto per farlo scegliere al destinatario alla prima apertura)",
+          "pin": "PIN iniziale (opzionale, 4–6 cifre)"
+        }
+      },
+      "create_link_custom": {
+        "title": "Periodo di validità personalizzato",
+        "description": "Seleziona quando il link diventa valido (opzionale) e quando scade.",
+        "data": {
+          "valid_from": "Valido da (opzionale, da ora per impostazione predefinita)",
+          "valid_until": "Valido fino a"
+        }
+      },
+      "show_link": {
+        "title": "Link di condivisione pronto",
+        "description": "Scansiona il codice QR o copia questo link per **{label}**:\n\n{qr_code}",
+        "data": {
+          "url": "URL di condivisione"
+        }
+      },
+      "manage_links": {
+        "title": "Gestisci link attivi",
+        "description": "Seleziona un link attivo e scegli un'azione.",
+        "data": {
+          "link_id": "Link attivo",
+          "action": "Azione"
+        }
+      },
+      "settings": {
+        "title": "Impostazioni integrazione",
+        "data": {
+          "doors": "Entità porta",
+          "base_url": "URL pubblico di base (opzionale)"
+        }
+      }
+    },
+    "error": {
+      "no_doors_selected": "Seleziona almeno un'entità porta.",
+      "invalid_time_range": "La data di fine deve essere successiva alla data di inizio.",
+      "link_not_found": "Link non trovato.",
+      "pin_not_enabled": "La protezione con PIN non è attiva per questo link.",
+      "invalid_pin_format": "Il PIN deve essere composto da 4 a 6 cifre."
+    },
+    "abort": {
+      "done": "Fatto.",
+      "no_active_links": "Al momento non ci sono link attivi.",
+      "link_revoked": "Il link è stato revocato e tutti i dispositivi attendibili sono stati scollegati.",
+      "pin_reset": "Il PIN è stato reimpostato. Il destinatario potrà sceglierne uno nuovo alla prossima apertura."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Stato",
+        "state": {
+          "active": "Attivo",
+          "scheduled": "Programmato",
+          "disabled": "Disattivato"
+        }
+      },
+      "last_used": {
+        "name": "Ultimo utilizzo"
+      },
+      "uses": {
+        "name": "Utilizzi"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Attivo"
+      },
+      "pin_required": {
+        "name": "Richiedi PIN"
+      },
+      "allow_door": {
+        "name": "Consenti {door}"
+      }
+    },
+    "datetime": {
+      "valid_until": {
+        "name": "Valido fino a"
+      }
+    }
+  },
+  "selector": {
+    "duration": {
+      "options": {
+        "15m": "15 minuti",
+        "1h": "1 ora",
+        "today": "Oggi (fino alle 23:59)",
+        "weekend": "Fine settimana (fino a domenica 23:59)",
+        "permanent": "Permanente (fino a revoca)",
+        "custom": "Data / ora personalizzata…"
+      }
+    },
+    "link_action": {
+      "options": {
+        "show": "Mostra / copia link",
+        "reset_pin": "Reimposta PIN",
+        "revoke": "Revoca link"
+      }
+    }
+  }
+}

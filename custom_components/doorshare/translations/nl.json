@@ -1,0 +1,139 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DoorShare instellen",
+        "description": "Kies de deurentiteiten die je wilt delen via tijdelijke of permanente links.",
+        "data": {
+          "doors": "Deurentiteiten",
+          "base_url": "Publieke basis-URL (optioneel, standaard de externe URL van Home Assistant)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DoorShare is al geconfigureerd."
+    },
+    "error": {
+      "no_doors_selected": "Selecteer minimaal één deurentiteit."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DoorShare",
+        "menu_options": {
+          "create_link": "Nieuwe link maken",
+          "manage_links": "Actieve links beheren",
+          "settings": "Integratie-instellingen"
+        }
+      },
+      "create_link": {
+        "title": "Nieuwe link maken",
+        "description": "Kies welke deuren je wilt delen en hoe lang de link geldig blijft.",
+        "data": {
+          "doors": "Deuren",
+          "duration": "Duur",
+          "label": "Naam gast (optioneel, bijv. DHL, Sarah)",
+          "pin_required": "Pincode vereisen (laat leeg zodat de ontvanger er zelf een kiest bij eerste gebruik)",
+          "pin": "Initiële pincode (optioneel, 4–6 cijfers)"
+        }
+      },
+      "create_link_custom": {
+        "title": "Aangepaste geldigheidsperiode",
+        "description": "Selecteer vanaf wanneer de link geldig is (optioneel) en wanneer deze verloopt.",
+        "data": {
+          "valid_from": "Geldig vanaf (optioneel, standaard nu)",
+          "valid_until": "Geldig tot"
+        }
+      },
+      "show_link": {
+        "title": "Deellink gereed",
+        "description": "Scan de QR-code of kopieer deze link voor **{label}**:\n\n{qr_code}",
+        "data": {
+          "url": "Deel-URL"
+        }
+      },
+      "manage_links": {
+        "title": "Actieve links beheren",
+        "description": "Selecteer een actieve link en kies een actie.",
+        "data": {
+          "link_id": "Actieve link",
+          "action": "Actie"
+        }
+      },
+      "settings": {
+        "title": "Integratie-instellingen",
+        "data": {
+          "doors": "Deurentiteiten",
+          "base_url": "Publieke basis-URL (optioneel)"
+        }
+      }
+    },
+    "error": {
+      "no_doors_selected": "Selecteer minimaal één deurentiteit.",
+      "invalid_time_range": "De eindtijd moet na de begintijd liggen.",
+      "link_not_found": "Link niet gevonden.",
+      "pin_not_enabled": "Pincodebeveiliging is niet ingeschakeld voor deze link.",
+      "invalid_pin_format": "De pincode moet uit 4 tot 6 cijfers bestaan."
+    },
+    "abort": {
+      "done": "Klaar.",
+      "no_active_links": "Er zijn momenteel geen actieve links.",
+      "link_revoked": "De link is ingetrokken en alle vertrouwde apparaten zijn afgemeld.",
+      "pin_reset": "Pincode is gereset. De ontvanger kan bij het volgende bezoek een nieuwe pincode kiezen."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "active": "Actief",
+          "scheduled": "Gepland",
+          "disabled": "Uitgeschakeld"
+        }
+      },
+      "last_used": {
+        "name": "Laatst gebruikt"
+      },
+      "uses": {
+        "name": "Keer gebruikt"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Ingeschakeld"
+      },
+      "pin_required": {
+        "name": "Pincode vereist"
+      },
+      "allow_door": {
+        "name": "{door} toestaan"
+      }
+    },
+    "datetime": {
+      "valid_until": {
+        "name": "Geldig tot"
+      }
+    }
+  },
+  "selector": {
+    "duration": {
+      "options": {
+        "15m": "15 minuten",
+        "1h": "1 uur",
+        "today": "Vandaag (tot 23:59)",
+        "weekend": "Weekend (tot zondag 23:59)",
+        "permanent": "Permanent (tot intrekking)",
+        "custom": "Aangepaste datum / tijd…"
+      }
+    },
+    "link_action": {
+      "options": {
+        "show": "Link tonen / kopiëren",
+        "reset_pin": "Pincode resetten",
+        "revoke": "Link intrekken"
+      }
+    }
+  }
+}

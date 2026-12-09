@@ -6,6 +6,8 @@ import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import json
+from pathlib import Path
+import re
 from typing import Any
 
 import pytest
@@ -163,3 +165,35 @@ def test_pin_operations_use_non_blocking_executor() -> None:
     )
     assert res2.status == 200
     assert executor_calls == ["set_pin", "verify_pin"]
+
+
+def _flatten_keys(obj: dict[str, Any], prefix: str = "") -> dict[str, str]:
+    out: dict[str, str] = {}
+    for key, value in obj.items():
+        full = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict):
+            out.update(_flatten_keys(value, full))
+        else:
+            out[full] = str(value)
+    return out
+
+
+def test_translations_match_english_and_guest_page() -> None:
+    root = Path(__file__).resolve().parent.parent / "custom_components" / "doorshare"
+    trans_dir = root / "translations"
+    en_flat = _flatten_keys(json.loads((trans_dir / "en.json").read_text("utf-8")))
+    guest_html = (root / "www" / "guest.html").read_text("utf-8")
+    placeholder_re = re.compile(r"\{(\w+)\}")
+
+    lang_files = sorted(trans_dir.glob("*.json"))
+    assert len(lang_files) >= 6
+
+    for path in lang_files:
+        lang = path.stem
+        flat = _flatten_keys(json.loads(path.read_text("utf-8")))
+        assert set(flat.keys()) == set(en_flat.keys()), f"Key mismatch in {path.name}"
+        for key, en_val in en_flat.items():
+            assert set(placeholder_re.findall(flat[key])) == set(
+                placeholder_re.findall(en_val)
+            ), f"Placeholder mismatch in {path.name}:{key}"
+        assert f"\n        {lang}: {{" in guest_html, f"Missing {lang} in guest.html"

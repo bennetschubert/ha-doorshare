@@ -1,0 +1,139 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurer DoorShare",
+        "description": "Choisissez les entités de porte que vous souhaitez partager via des liens temporaires ou permanents.",
+        "data": {
+          "doors": "Entités de porte",
+          "base_url": "URL publique de base (facultatif, utilise par défaut l'URL externe de Home Assistant)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DoorShare est déjà configuré."
+    },
+    "error": {
+      "no_doors_selected": "Veuillez sélectionner au moins une entité de porte."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DoorShare",
+        "menu_options": {
+          "create_link": "Créer un nouveau lien",
+          "manage_links": "Gérer les liens actifs",
+          "settings": "Paramètres de l'intégration"
+        }
+      },
+      "create_link": {
+        "title": "Créer un nouveau lien",
+        "description": "Choisissez les portes à partager et la durée de validité du lien.",
+        "data": {
+          "doors": "Portes",
+          "duration": "Durée",
+          "label": "Nom de l'invité (facultatif, ex. DHL, Sarah)",
+          "pin_required": "Exiger un code PIN (laissez le code vide pour que le destinataire le choisisse à la première ouverture)",
+          "pin": "Code PIN initial (facultatif, 4 à 6 chiffres)"
+        }
+      },
+      "create_link_custom": {
+        "title": "Période de validité personnalisée",
+        "description": "Sélectionnez quand le lien devient valide (facultatif) et quand il expire.",
+        "data": {
+          "valid_from": "Valide à partir du (facultatif, maintenant par défaut)",
+          "valid_until": "Valide jusqu'au"
+        }
+      },
+      "show_link": {
+        "title": "Lien de partage prêt",
+        "description": "Scannez le code QR ou copiez ce lien pour **{label}** :\n\n{qr_code}",
+        "data": {
+          "url": "URL de partage"
+        }
+      },
+      "manage_links": {
+        "title": "Gérer les liens actifs",
+        "description": "Sélectionnez un lien actif et choisissez une action.",
+        "data": {
+          "link_id": "Lien actif",
+          "action": "Action"
+        }
+      },
+      "settings": {
+        "title": "Paramètres de l'intégration",
+        "data": {
+          "doors": "Entités de porte",
+          "base_url": "URL publique de base (facultatif)"
+        }
+      }
+    },
+    "error": {
+      "no_doors_selected": "Veuillez sélectionner au moins une entité de porte.",
+      "invalid_time_range": "La date de fin doit être postérieure à la date de début.",
+      "link_not_found": "Lien introuvable.",
+      "pin_not_enabled": "La protection par code PIN n'est pas activée pour ce lien.",
+      "invalid_pin_format": "Le code PIN doit comporter entre 4 et 6 chiffres."
+    },
+    "abort": {
+      "done": "Terminé.",
+      "no_active_links": "Il n'y a actuellement aucun lien actif.",
+      "link_revoked": "Le lien a été révoqué et tous les appareils de confiance ont été déconnectés.",
+      "pin_reset": "Le code PIN a été réinitialisé. Le destinataire pourra en choisir un nouveau à la prochaine ouverture."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Statut",
+        "state": {
+          "active": "Actif",
+          "scheduled": "Planifié",
+          "disabled": "Désactivé"
+        }
+      },
+      "last_used": {
+        "name": "Dernière utilisation"
+      },
+      "uses": {
+        "name": "Utilisations"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Activé"
+      },
+      "pin_required": {
+        "name": "Code PIN requis"
+      },
+      "allow_door": {
+        "name": "Autoriser {door}"
+      }
+    },
+    "datetime": {
+      "valid_until": {
+        "name": "Valide jusqu'au"
+      }
+    }
+  },
+  "selector": {
+    "duration": {
+      "options": {
+        "15m": "15 minutes",
+        "1h": "1 heure",
+        "today": "Aujourd'hui (jusqu'à 23h59)",
+        "weekend": "Week-end (jusqu'à dimanche 23h59)",
+        "permanent": "Permanent (jusqu'à révocation)",
+        "custom": "Date / heure personnalisée…"
+      }
+    },
+    "link_action": {
+      "options": {
+        "show": "Afficher / copier le lien",
+        "reset_pin": "Réinitialiser le code PIN",
+        "revoke": "Révoquer le lien"
+      }
+    }
+  }
+}
