@@ -85,5 +85,15 @@ custom_components/doorshare/
 
 - Keep `links.py` and `process_guest_api` free of Home Assistant runtime imports so Tier-1 `pytest` stays instant.
 - Never expose raw link tokens or URLs in Home Assistant entity state attributes.
-- Run `pytest -v` and `ruff check .` before opening a PR.
+- Run `.venv/bin/ruff check . && .venv/bin/pytest -v` before opening a PR.
+- If your change updates the guest page or config flow UI, refresh screenshots with `.venv/bin/python dev/capture_screenshots.py`.
 - CI automatically runs `pytest`, `ruff`, `hassfest`, and `hacs/action` on every PR.
+
+## Releasing (Maintainers)
+
+1. Bump `"version"` in `custom_components/doorshare/manifest.json` and `pyproject.toml`.
+2. Commit the bump and push a matching tag:
+   ```bash
+   git tag vX.Y.Z && git push origin main --tags
+   ```
+3. `.github/workflows/release.yml` verifies the tag matches `manifest.json` and automatically publishes the GitHub Release for HACS.
