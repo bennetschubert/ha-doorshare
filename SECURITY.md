@@ -24,10 +24,11 @@ DoorShare exposes two unauthenticated HTTP endpoints on your Home Assistant inst
   - All secret comparisons use constant-time `hmac.compare_digest`.
 - **Brute-force & abuse protection**:
   - Per-link PIN lockout: 5 failed attempts lock a link for 15 minutes and fire `doorshare_pin_locked_out`.
-  - Secondary per-IP rate limiting (sliding window, bounded memory) throttles repeated invalid probes with `HTTP 429`.
+  - Per-door unlock cooldown: 3-second cooldown per `(link, door)` prevents physical actuator/battery spam (`HTTP 429`).
+  - Secondary per-IP rate limiting (sliding window, bounded memory) throttles repeated invalid tokens, wrong PINs, and disallowed door probes with `HTTP 429`.
 - **Browser & transport hardening**:
-  - Strict Content Security Policy (`default-src 'none'; frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`.
-  - `POST /api/doorshare` enforces same-origin requests via `Origin` and `Sec-Fetch-Site` headers.
+  - Strict Content Security Policy with per-request cryptographic nonces (`default-src 'none'; script-src 'nonce-…'; style-src 'nonce-…'; frame-ancestors 'none'` — no `'unsafe-inline'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: same-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+  - `POST /api/doorshare` enforces same-origin requests (`Origin` / `Sec-Fetch-Site`), requires `Content-Type: application/json`, and caps request payloads at 4 KB.
 - **Admin-only management**: Creating, revoking, or resetting links via `doorshare.*` services requires Home Assistant administrator privileges.
 - **Privacy-safe link previews**: Open Graph tags and `/doorshare/preview.png` are generic and never expose guest labels, door names, or token validity.
 

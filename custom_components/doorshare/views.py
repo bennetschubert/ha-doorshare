@@ -5,7 +5,9 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from html import escape as html_escape
+import json
 from pathlib import Path
+import secrets
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
@@ -15,6 +17,7 @@ from .const import (
     GUEST_API_PATH,
     GUEST_PAGE_PATH,
     GUEST_PREVIEW_PATH,
+    MAX_API_BODY_BYTES,
 )
 from .links import IpRateLimiter, LinkRegistry, ShareLink
 
@@ -134,6 +137,7 @@ async def process_guest_api(
                 status=400, payload={"ok": False, "status": "invalid_request"}
             )
         if configured_doors is not None and door not in configured_doors:
+            rate_limiter.record_failure(client_ip)
             return ApiResponse(
                 status=403, payload={"ok": False, "status": "door_not_allowed"}
             )
@@ -157,7 +161,7 @@ async def process_guest_api(
             status=400, payload={"ok": False, "status": "invalid_action"}
         )
 
-    if result.status == "invalid_or_expired":
+    if result.status in ("invalid_or_expired", "invalid_pin", "door_not_allowed"):
         rate_limiter.record_failure(client_ip)
     if (
         result.status in ("invalid_or_expired", "not_yet_valid")
@@ -204,19 +208,13 @@ def register_views(hass: HomeAssistant) -> None:
 
     guest_html_path = Path(__file__).parent / "www" / "guest.html"
     preview_png_path = Path(__file__).parent / "www" / "preview.png"
-    page_security_headers = {
+    page_base_headers = {
         "Cache-Control": "no-store",
         "X-Frame-Options": "DENY",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",
-        "Content-Security-Policy": (
-            "default-src 'none'; "
-            "style-src 'unsafe-inline'; "
-            "script-src 'unsafe-inline'; "
-            "img-src 'self' data:; "
-            "connect-src 'self'; "
-            "frame-ancestors 'none'"
-        ),
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     }
 
     class GuestPageView(HomeAssistantView):
@@ -238,11 +236,25 @@ def register_views(hass: HomeAssistant) -> None:
             og_image_url = html_escape(
                 f"{scheme}://{request.host}{GUEST_PREVIEW_PATH}", quote=True
             )
-            html = html.replace("__OG_IMAGE_URL__", og_image_url)
+            nonce = secrets.token_urlsafe(16)
+            html = html.replace("__OG_IMAGE_URL__", og_image_url).replace(
+                "__CSP_NONCE__", nonce
+            )
+            headers = {
+                **page_base_headers,
+                "Content-Security-Policy": (
+                    "default-src 'none'; "
+                    f"style-src 'nonce-{nonce}'; "
+                    f"script-src 'nonce-{nonce}'; "
+                    "img-src 'self' data:; "
+                    "connect-src 'self'; "
+                    "frame-ancestors 'none'"
+                ),
+            }
             return web.Response(
                 text=html,
                 content_type="text/html",
-                headers=page_security_headers,
+                headers=headers,
             )
 
     class PreviewImageView(HomeAssistantView):
@@ -278,9 +290,29 @@ def register_views(hass: HomeAssistant) -> None:
                 )
             entry = entries[0]
             runtime = entry.runtime_data
+            api_headers = {
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Cross-Origin-Resource-Policy": "same-origin",
+            }
+            if request.content_type != "application/json":
+                return web.json_response(
+                    {"ok": False, "status": "unsupported_media_type"},
+                    status=415,
+                    headers=api_headers,
+                )
+
+            raw_body = await request.content.read(MAX_API_BODY_BYTES + 1)
+            if len(raw_body) > MAX_API_BODY_BYTES:
+                return web.json_response(
+                    {"ok": False, "status": "payload_too_large"},
+                    status=413,
+                    headers=api_headers,
+                )
+
             try:
-                body = await request.json()
-            except ValueError:
+                body = json.loads(raw_body.decode("utf-8"))
+            except (UnicodeDecodeError, ValueError):
                 body = None
 
             async def _on_open(link: ShareLink, door_entity_id: str) -> None:
@@ -334,10 +366,7 @@ def register_views(hass: HomeAssistant) -> None:
             response = web.json_response(
                 api_res.payload,
                 status=api_res.status,
-                headers={
-                    "Cache-Control": "no-store",
-                    "X-Content-Type-Options": "nosniff",
-                },
+                headers=api_headers,
             )
             if api_res.clear_cookie:
                 response.del_cookie(COOKIE_NAME, path=GUEST_API_PATH)

@@ -162,7 +162,8 @@ def test_info_and_open_without_pin() -> None:
 
 
 def test_pin_flow_hides_metadata_and_alerts_on_lockout() -> None:
-    reg, lim, opened, alerts, saves = _make_deps()
+    reg, _, opened, alerts, saves = _make_deps()
+    lim = IpRateLimiter(max_failures=20, window_seconds=300)
     link = reg.create_link(
         label="Neighbour - Sarah",
         doors=["button.building_entrance"],
@@ -480,3 +481,57 @@ def test_scheduled_link_returns_valid_from_and_active_returns_expiry_and_note() 
     reloaded = LinkRegistry(clock=lambda: now[0])
     reloaded.load(reg.dump())
     assert reloaded.list_links()[0].note == "Push firmly — 3rd floor left"
+
+
+def test_ip_rate_limiter_counts_wrong_pins_and_disallowed_doors() -> None:
+    reg, lim, opened, alerts, saves = _make_deps()
+    link = reg.create_link(
+        label="Neighbour",
+        doors=["button.building_entrance"],
+        pin="4242",
+    )
+
+    # 2 wrong PINs + 1 disallowed door = 3 failures (max_failures=3 in _make_deps)
+    for _ in range(2):
+        res = _run(
+            _call(
+                registry=reg,
+                limiter=lim,
+                opened=opened,
+                alerts=alerts,
+                saves=saves,
+                body={"action": "verify_pin", "token": link.token, "pin": "0000"},
+            )
+        )
+        assert res.status == 401
+
+    no_pin_link = reg.create_link(
+        label="Courier",
+        doors=["button.building_entrance"],
+    )
+    bad_door = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={"action": "open", "token": no_pin_link.token, "door": "lock.flat_door"},
+        )
+    )
+    assert bad_door.status == 403
+    assert bad_door.payload == {"ok": False, "status": "door_not_allowed"}
+
+    # Next request from the same IP is rate-limited
+    blocked = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={"action": "info", "token": link.token},
+        )
+    )
+    assert blocked.status == 429
+    assert blocked.payload == {"ok": False, "status": "rate_limited"}

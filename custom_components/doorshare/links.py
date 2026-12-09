@@ -21,6 +21,7 @@ from .const import (
     MAX_PIN_ATTEMPTS,
     MAX_TRACKED_IPS,
     MAX_TRUSTED_DEVICES,
+    OPEN_COOLDOWN_SECONDS,
 )
 
 SCRYPT_N = 2**14
@@ -251,6 +252,7 @@ class LinkRegistry:
     ) -> None:
         self._clock = clock
         self._links: dict[str, ShareLink] = {}
+        self._last_door_open: dict[tuple[str, str], datetime] = {}
         if links:
             for link in links:
                 self._links[link.id] = link
@@ -581,8 +583,24 @@ class LinkRegistry:
                 ok=False, status="door_not_allowed", http_status=403
             )
 
+        now = self._now()
+        cooldown_key = (link.id, door)
+        last_open = self._last_door_open.get(cooldown_key)
+        if (
+            last_open is not None
+            and (now - last_open).total_seconds() < OPEN_COOLDOWN_SECONDS
+        ):
+            return ActionResult(ok=False, status="cooldown", http_status=429)
+
+        if (
+            cooldown_key not in self._last_door_open
+            and len(self._last_door_open) >= MAX_TRACKED_IPS
+        ):
+            self._last_door_open.clear()
+        self._last_door_open[cooldown_key] = now
+
         link.use_count += 1
-        link.last_used_at = self._now()
+        link.last_used_at = now
         return ActionResult(
             ok=True,
             status="ok",

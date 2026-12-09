@@ -370,3 +370,28 @@ def test_create_link_with_preset_pin() -> None:
     assert reg.authorize_open(
         link.token, "button.building_entrance", device_cookie=verified.device_cookie
     ).ok
+
+
+def test_per_door_unlock_cooldown_blocks_rapid_spam_but_allows_other_door() -> None:
+    clock = FakeClock()
+    reg = LinkRegistry(clock=clock)
+    link = reg.create_link(
+        label="Sarah",
+        doors=["button.building_entrance", "lock.flat_door"],
+    )
+
+    # First open succeeds
+    assert reg.authorize_open(link.token, "button.building_entrance").ok is True
+
+    # Immediate repeat on the same door is blocked by cooldown
+    spam = reg.authorize_open(link.token, "button.building_entrance")
+    assert spam.ok is False
+    assert spam.status == "cooldown"
+    assert spam.http_status == 429
+
+    # Different door on the same link is still allowed immediately
+    assert reg.authorize_open(link.token, "lock.flat_door").ok is True
+
+    # After 3 seconds, the first door is allowed again
+    clock.advance(seconds=3)
+    assert reg.authorize_open(link.token, "button.building_entrance").ok is True
