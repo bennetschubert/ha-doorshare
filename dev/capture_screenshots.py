@@ -96,10 +96,10 @@ def capture_guest_screenshots() -> None:
             browser = p.chromium.launch()
 
             for filename, scheme, payload, status, selector in (
-                ("guest-doors-light.png", "light", doors_payload, 200, "#doorList button"),
+                ("guest-pin.png", "dark", pin_setup_payload, 401, "#pinForm"),
+                ("guest-pin-entry.png", "dark", pin_entry_payload, 401, "#pinForm"),
                 ("guest-doors-dark.png", "dark", doors_payload, 200, "#doorList button"),
-                ("guest-pin.png", "light", pin_setup_payload, 401, "#pinForm"),
-                ("guest-pin-entry.png", "light", pin_entry_payload, 401, "#pinForm"),
+                ("guest-doors-light.png", "light", doors_payload, 200, "#doorList button"),
             ):
                 ctx = browser.new_context(
                     viewport={"width": 390, "height": 740},
@@ -165,7 +165,7 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         ctx = browser.new_context(
             viewport={"width": 1180, "height": 840},
             device_scale_factor=2,
-            color_scheme="light",
+            color_scheme="dark",
             locale="en-US",
         )
         page = ctx.new_page()
