@@ -67,12 +67,14 @@ Open **Settings → Devices & Services → DoorShare → Configure → Create ne
 </p>
 
 ### 2. What Your Guest Sees When Opening the Link
-Opening that link in any mobile browser shows a clean, frameless door opener scoped strictly to the doors you selected—adapting automatically to light/dark mode and browser language (`en`/`de`). If you enabled PIN protection, the recipient sets their own 4–6 digit PIN on first open and gets 1-tap access on that device afterwards.
+Opening that link in any mobile browser goes straight to a clean, frameless door opener scoped strictly to the doors you selected—no app, no login, and **no PIN required by default**. It adapts automatically to light/dark mode and browser language (`en`/`de`).
 
-| **1. Set PIN (First Open)** | **2. Enter PIN (New Device)** | **3. Open Doors (Dark Mode)** | **Automatic Light Mode** |
+If you want extra protection (for example on permanent neighbour links), you can **optionally** enable **Require PIN** when creating a link: the recipient chooses their own 4–6 digit PIN on first open and gets 1-tap access on that device afterwards, while anyone else opening a forwarded link is blocked by the PIN.
+
+| **Open Doors (Dark Mode)** | **Automatic Light Mode** | **Optional: Set PIN (First Open)** | **Optional: Enter PIN (New Device)** |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/guest-pin.png" alt="Self-Service PIN Setup" width="190" /> | <img src="assets/screenshots/guest-pin-entry.png" alt="PIN Entry on New Device" width="190" /> | <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="190" /> | <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="190" /> |
-| On first open of a PIN-protected link, the recipient chooses their own 4–6 digit PIN. | Forwarded links or new devices must enter the PIN before any door buttons are revealed. | Trusted devices unlock with 1 tap via an `HttpOnly` cookie, with an option to lock the device. | Automatically follows the guest's OS light/dark theme and browser language (`en`/`de`). |
+| <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="190" /> | <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="190" /> | <img src="assets/screenshots/guest-pin.png" alt="Optional Self-Service PIN Setup" width="190" /> | <img src="assets/screenshots/guest-pin-entry.png" alt="Optional PIN Entry on New Device" width="190" /> |
+| Default experience: 1-tap door buttons with no login or PIN required. | Automatically follows the guest's OS light/dark theme and browser language (`en`/`de`). | Optional per-link PIN: on first open, the recipient sets their own 4–6 digit PIN. | Forwarded links or new devices must enter the PIN before any doors are shown. |
 
 ### 3. Manage, Pause, or Revoke Links Anytime
 - **Quick adjustments on the Link's Device page**: Every active link gets a native HA device with live **Sensors** (`Status`, `Last used`, `Uses`), reversible **Configuration** controls (`Enabled` to temporarily pause a link, per-door `Allow …` switches, `Require PIN`, `Valid until`), and its own **Activity / Logbook** feed.
