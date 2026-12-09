@@ -244,11 +244,10 @@ async def async_record_event(
 
 def _register_services(hass: HomeAssistant) -> None:
     """Register doorshare.create_link, revoke_link, and reset_pin services."""
-    import voluptuous as vol
-
     from homeassistant.core import ServiceCall, SupportsResponse
     from homeassistant.exceptions import HomeAssistantError, Unauthorized
     from homeassistant.util import dt as dt_util
+    import voluptuous as vol
 
     async def _require_admin(call: ServiceCall) -> None:
         """Allow system/automations (no user_id) and admin users only."""

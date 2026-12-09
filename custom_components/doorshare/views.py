@@ -18,7 +18,6 @@ from .links import IpRateLimiter, LinkRegistry, ShareLink
 
 if TYPE_CHECKING:
     from aiohttp import web
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 
