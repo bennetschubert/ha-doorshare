@@ -62,6 +62,17 @@ create_link:
       selector:
         text:
 
+list_links:
+  name: List active share links
+  description: Return non-secret metadata for active and scheduled DoorShare links (tokens and PINs are never returned).
+  fields:
+    label:
+      name: Filter by label (optional)
+      description: Case-insensitive substring filter on the link label (e.g. "Airbnb" or "Sarah").
+      example: "Sarah"
+      selector:
+        text:
+
 revoke_link:
   name: Revoke share link
   description: Immediately revoke an active link and invalidate all trusted device cookies.

@@ -1,0 +1,91 @@
+blueprint:
+  name: "DoorShare: Doorbell Ring to Instant Link"
+  description: >
+    When your doorbell rings (optionally only while nobody is home),
+    automatically generate a temporary DoorShare link and push it to your phone
+    so you can forward it to a courier or visitor in seconds.
+  domain: automation
+  source_url: https://github.com/bennetschubert/ha-doorshare/blob/main/blueprints/automation/doorshare/doorbell_instant_link.yaml
+  input:
+    doorbell_sensor:
+      name: Doorbell sensor
+      description: Binary sensor that turns 'on' when the doorbell is pressed.
+      selector:
+        entity:
+          domain: binary_sensor
+    only_when_away:
+      name: Only when nobody is home
+      description: Skip link creation if zone.home has at least one person home.
+      default: true
+      selector:
+        boolean:
+    doors:
+      name: Doors to share
+      description: Configured DoorShare entities to include (e.g. building entrance only).
+      selector:
+        entity:
+          domain:
+            - lock
+            - button
+            - cover
+            - script
+            - switch
+          multiple: true
+    duration_minutes:
+      name: Link validity (minutes)
+      default: 15
+      selector:
+        number:
+          min: 1
+          max: 1440
+          unit_of_measurement: min
+          mode: box
+    label:
+      name: Link label
+      default: "Doorbell Visitor"
+      selector:
+        text:
+    guest_note:
+      name: Guest note (optional)
+      description: Optional instructions shown on the guest page (e.g. "Leave parcel by stairs").
+      default: ""
+      selector:
+        text:
+    notify_device:
+      name: Mobile device to receive the link
+      description: Home Assistant Companion App device that receives the generated URL.
+      selector:
+        device:
+          integration: mobile_app
+
+mode: single
+max_exceeded: silent
+
+variables:
+  only_when_away: !input only_when_away
+
+triggers:
+  - trigger: state
+    entity_id: !input doorbell_sensor
+    to: "on"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ (not only_when_away) or (states('zone.home') | int(0) == 0) }}
+
+actions:
+  - action: doorshare.create_link
+    data:
+      label: !input label
+      doors: !input doors
+      duration_minutes: !input duration_minutes
+      pin_required: false
+      note: !input guest_note
+    response_variable: generated_link
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "Doorbell — Link Ready"
+    message: >-
+      Temporary {{ generated_link.label }} link: {{ generated_link.url }}

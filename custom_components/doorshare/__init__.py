@@ -33,6 +33,7 @@ LOCK_FEATURE_OPEN = 1  # LockEntityFeature.OPEN bitmask
 PLATFORMS = ["sensor", "switch", "datetime", "text"]
 
 SERVICE_CREATE_LINK = "create_link"
+SERVICE_LIST_LINKS = "list_links"
 SERVICE_REVOKE_LINK = "revoke_link"
 SERVICE_RESET_PIN = "reset_pin"
 
@@ -154,6 +155,35 @@ def build_link_url(
 ) -> str:
     """Build the full public URL (with fragment token) for a ShareLink."""
     return f"{resolve_base_url(hass, entry)}{GUEST_PAGE_PATH}#{link.token}"
+
+
+def serialize_link_summary(
+    link: ShareLink, now: datetime | None = None
+) -> dict[str, Any]:
+    """Return a secret-free dict summary of a ShareLink for automations."""
+    current = now if now is not None else datetime.now(UTC)
+    if not link.enabled:
+        status = "disabled"
+    elif current < link.valid_from:
+        status = "scheduled"
+    elif link.is_expired(current):
+        status = "expired"
+    else:
+        status = "active"
+    return {
+        "id": link.id,
+        "label": link.label,
+        "doors": list(link.doors),
+        "status": status,
+        "enabled": link.enabled,
+        "valid_from": link.valid_from.isoformat(),
+        "valid_until": link.valid_until.isoformat() if link.valid_until else None,
+        "pin_required": link.pin_required,
+        "pin_state": link.pin_state,
+        "use_count": link.use_count,
+        "last_used_at": link.last_used_at.isoformat() if link.last_used_at else None,
+        "note": link.note,
+    }
 
 
 def resolve_door_info(
@@ -357,12 +387,26 @@ def _register_services(hass: HomeAssistant) -> None:
             "url": build_link_url(hass, entry, link),
             "label": link.label,
             "doors": list(link.doors),
+            "valid_from": link.valid_from.isoformat(),
             "valid_until": (
                 link.valid_until.isoformat() if link.valid_until else None
             ),
             "pin_required": link.pin_required,
             "note": link.note,
         }
+
+    async def handle_list_links(call: ServiceCall) -> dict[str, Any]:
+        await _require_admin(call)
+        entry = _get_entry()
+        runtime: DoorShareRuntimeData = entry.runtime_data
+        label_filter = str(call.data.get("label", "")).strip().lower()
+        now = datetime.now(UTC)
+        links = runtime.registry.list_links()
+        if label_filter:
+            links = [
+                item for item in links if label_filter in item.label.lower()
+            ]
+        return {"links": [serialize_link_summary(item, now=now) for item in links]}
 
     async def handle_revoke_link(call: ServiceCall) -> None:
         await _require_admin(call)
@@ -397,6 +441,13 @@ def _register_services(hass: HomeAssistant) -> None:
                 vol.Optional("note", default=""): str,
             }
         ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_LIST_LINKS,
+        handle_list_links,
+        schema=vol.Schema({vol.Optional("label", default=""): str}),
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(

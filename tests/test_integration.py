@@ -12,7 +12,11 @@ from typing import Any
 
 import pytest
 
-from custom_components.doorshare import LOCK_FEATURE_OPEN, async_trigger_door
+from custom_components.doorshare import (
+    LOCK_FEATURE_OPEN,
+    async_trigger_door,
+    serialize_link_summary,
+)
 from custom_components.doorshare.const import CONF_BASE_URL, CONF_DOORS
 from custom_components.doorshare.diagnostics import build_diagnostics_data
 from custom_components.doorshare.links import IpRateLimiter, LinkRegistry, ShareLink
@@ -199,3 +203,28 @@ def test_translations_match_english_and_guest_page() -> None:
                 placeholder_re.findall(en_val)
             ), f"Placeholder mismatch in {path.name}:{key}"
         assert f"\n        {lang}: {{" in guest_html, f"Missing {lang} in guest.html"
+
+
+def test_serialize_link_summary_is_secret_free_and_accurate() -> None:
+    now = datetime(2026, 12, 9, 12, 0, 0, tzinfo=UTC)
+    reg = LinkRegistry(clock=lambda: now)
+    link = reg.create_link(
+        label="Airbnb - Alex",
+        doors=["cover.garage_door"],
+        pin="5678",
+        note="Park on the left",
+    )
+    cookie = reg.verify_pin(link.token, "5678").device_cookie
+    assert cookie is not None
+
+    summary = serialize_link_summary(link, now=now)
+    serialized = json.dumps(summary)
+    assert summary["id"] == link.id
+    assert summary["label"] == "Airbnb - Alex"
+    assert summary["status"] == "active"
+    assert summary["pin_state"] == "set"
+    assert summary["note"] == "Park on the left"
+    assert summary["valid_from"] == now.isoformat()
+    assert link.token not in serialized
+    assert cookie not in serialized
+    assert link.pin_hash is not None and link.pin_hash not in serialized

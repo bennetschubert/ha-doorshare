@@ -1,0 +1,99 @@
+blueprint:
+  name: "DoorShare: Calendar Event to Guest Link"
+  description: >
+    Automatically create a scoped DoorShare link whenever a matching calendar
+    event starts (or shortly before), using the event's exact start and end
+    times, and send the generated URL to your phone so you can forward it.
+    Ideal for cleaners, pet sitters, friends, or short-term rentals.
+  domain: automation
+  source_url: https://github.com/bennetschubert/ha-doorshare/blob/main/blueprints/automation/doorshare/calendar_guest_link.yaml
+  input:
+    calendar_entity:
+      name: Calendar
+      description: Calendar entity to watch (e.g. calendar.guests or calendar.cleaner).
+      selector:
+        entity:
+          domain: calendar
+    keyword_filter:
+      name: Event title keyword (optional)
+      description: >
+        Only create a link when the event summary contains this text
+        (case-insensitive, e.g. "Cleaner" or "Guest"). Leave empty for all events.
+      default: ""
+      selector:
+        text:
+    lead_time:
+      name: Lead time before event start
+      description: >
+        How early before the event starts to generate and send the link
+        (the link itself stays scheduled until the event's start time).
+      default: "-00:30:00"
+      selector:
+        text:
+    doors:
+      name: Doors to share
+      description: Configured DoorShare entities to include on the generated link.
+      selector:
+        entity:
+          domain:
+            - lock
+            - button
+            - cover
+            - script
+            - switch
+          multiple: true
+    pin_required:
+      name: Require PIN
+      description: Require the recipient to set a 4-6 digit PIN on first open.
+      default: false
+      selector:
+        boolean:
+    guest_note:
+      name: Guest note (optional)
+      description: Optional arrival instructions displayed on the guest page.
+      default: ""
+      selector:
+        text:
+    notify_device:
+      name: Mobile device to receive the link
+      description: Home Assistant Companion App device that receives the generated URL.
+      selector:
+        device:
+          integration: mobile_app
+
+mode: queued
+max: 10
+
+variables:
+  keyword: !input keyword_filter
+  event_summary: "{{ trigger.calendar_event.summary | default('Guest') }}"
+  event_start: "{{ trigger.calendar_event.start }}"
+  event_end: "{{ trigger.calendar_event.end }}"
+
+triggers:
+  - trigger: calendar
+    entity_id: !input calendar_entity
+    event: start
+    offset: !input lead_time
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ keyword | trim == '' or (keyword | trim | lower) in (event_summary | lower) }}
+
+actions:
+  - action: doorshare.create_link
+    data:
+      label: "{{ event_summary }}"
+      doors: !input doors
+      valid_from: "{{ event_start }}"
+      valid_until: "{{ event_end }}"
+      pin_required: !input pin_required
+      note: !input guest_note
+    response_variable: generated_link
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "DoorShare: {{ event_summary }}"
+    message: >-
+      Guest link ready for {{ event_summary }}: {{ generated_link.url }}
