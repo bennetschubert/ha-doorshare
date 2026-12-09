@@ -18,6 +18,7 @@ MAX_TRUSTED_DEVICES = 10
 MAX_TRACKED_IPS = 1000
 
 GUEST_PAGE_PATH = "/doorshare"
+GUEST_PREVIEW_PATH = "/doorshare/preview.png"
 GUEST_API_PATH = "/api/doorshare"
 
 EVENT_DOOR_OPENED = f"{DOMAIN}_door_opened"

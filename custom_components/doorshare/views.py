@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
+from html import escape as html_escape
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
@@ -13,6 +14,7 @@ from .const import (
     COOKIE_NAME,
     GUEST_API_PATH,
     GUEST_PAGE_PATH,
+    GUEST_PREVIEW_PATH,
 )
 from .links import IpRateLimiter, LinkRegistry, ShareLink
 
@@ -180,6 +182,7 @@ def register_views(hass: HomeAssistant) -> None:
     from .const import CONF_DOORS, DOMAIN
 
     guest_html_path = Path(__file__).parent / "www" / "guest.html"
+    preview_png_path = Path(__file__).parent / "www" / "preview.png"
     page_security_headers = {
         "Cache-Control": "no-store",
         "X-Frame-Options": "DENY",
@@ -189,7 +192,7 @@ def register_views(hass: HomeAssistant) -> None:
             "default-src 'none'; "
             "style-src 'unsafe-inline'; "
             "script-src 'unsafe-inline'; "
-            "img-src data:; "
+            "img-src 'self' data:; "
             "connect-src 'self'; "
             "frame-ancestors 'none'"
         ),
@@ -206,10 +209,37 @@ def register_views(hass: HomeAssistant) -> None:
             html = await hass.async_add_executor_job(
                 guest_html_path.read_text, "utf-8"
             )
+            scheme = (
+                "https"
+                if is_https_request(request.headers, request.scheme)
+                else "http"
+            )
+            og_image_url = html_escape(
+                f"{scheme}://{request.host}{GUEST_PREVIEW_PATH}", quote=True
+            )
+            html = html.replace("__OG_IMAGE_URL__", og_image_url)
             return web.Response(
                 text=html,
                 content_type="text/html",
                 headers=page_security_headers,
+            )
+
+    class PreviewImageView(HomeAssistantView):
+        """Serve the Open Graph preview image for messenger link previews."""
+
+        url = GUEST_PREVIEW_PATH
+        name = "doorshare:preview_image"
+        requires_auth = False
+
+        async def get(self, request: web.Request) -> web.Response:
+            data = await hass.async_add_executor_job(preview_png_path.read_bytes)
+            return web.Response(
+                body=data,
+                content_type="image/png",
+                headers={
+                    "Cache-Control": "public, max-age=86400",
+                    "X-Content-Type-Options": "nosniff",
+                },
             )
 
     class GuestApiView(HomeAssistantView):
@@ -302,4 +332,5 @@ def register_views(hass: HomeAssistant) -> None:
             return response
 
     hass.http.register_view(GuestPageView())
+    hass.http.register_view(PreviewImageView())
     hass.http.register_view(GuestApiView())
