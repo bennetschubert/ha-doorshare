@@ -19,6 +19,10 @@
   <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=bennetschubert&repository=ha-doorshare&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store." /></a>
 </p>
 
+<p align="center">
+  <img src="assets/demo.gif" alt="DoorShare Demo: Create link in Home Assistant, share via messenger, 1-tap guest unlock, and live HA device control" width="760" />
+</p>
+
 ---
 
 ## Why DoorShare?
