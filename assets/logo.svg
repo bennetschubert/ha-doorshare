@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280" width="200" height="280">
+  <defs>
+    <clipPath id="door-clip">
+      <path d="M 0 32 A 32 32 0 0 1 32 0 L 168 0 A 32 32 0 0 1 200 32 L 200 280 L 0 280 Z" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#door-clip)">
+    <rect x="0" y="0" width="200" height="280" fill="#1749D8" />
+    <g stroke="#FFFFFF" stroke-width="18" stroke-linecap="round">
+      <line x1="0" y1="140" x2="128" y2="66" />
+      <line x1="0" y1="140" x2="128" y2="214" />
+    </g>
+    <g fill="#FFFFFF">
+      <circle cx="0" cy="140" r="32" />
+      <circle cx="128" cy="66" r="32" />
+      <circle cx="128" cy="214" r="32" />
+    </g>
+  </g>
+</svg>

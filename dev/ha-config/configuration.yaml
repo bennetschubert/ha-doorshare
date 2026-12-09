@@ -1,0 +1,56 @@
+default_config:
+
+logger:
+  default: info
+  logs:
+    custom_components.doorshare: debug
+
+# Virtual state helper for the mock flat smart lock
+input_boolean:
+  flat_door_locked:
+    name: Flat Door Locked
+    initial: true
+
+# Virtual door entities matching real HA domains (button, lock, script)
+template:
+  - button:
+      - name: "Building Entrance"
+        unique_id: dev_building_entrance
+        press:
+          - action: persistent_notification.create
+            data:
+              title: "Dev Mock Door"
+              message: "Building Entrance buzzer triggered!"
+  - lock:
+      - name: "Flat Door"
+        unique_id: dev_flat_door
+        state: "{{ is_state('input_boolean.flat_door_locked', 'on') }}"
+        lock:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.flat_door_locked
+        unlock:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.flat_door_locked
+          - action: persistent_notification.create
+            data:
+              title: "Dev Mock Door"
+              message: "Flat Door unlocked!"
+        open:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.flat_door_locked
+          - action: persistent_notification.create
+            data:
+              title: "Dev Mock Door"
+              message: "Flat Door unlatched (opened)!"
+
+script:
+  building_buzzer_script:
+    alias: "Building Buzzer (Script)"
+    sequence:
+      - action: persistent_notification.create
+        data:
+          title: "Dev Mock Door"
+          message: "Building Buzzer script executed!"

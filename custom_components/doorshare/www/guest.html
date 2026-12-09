@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DoorShare">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0f19" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 280'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Cpath d='M0 32A32 32 0 0 1 32 0H168A32 32 0 0 1 200 32V280H0Z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='200' height='280' fill='%231749D8'/%3E%3Cg stroke='%23FFF' stroke-width='18' stroke-linecap='round'%3E%3Cline x1='0' y1='140' x2='128' y2='66'/%3E%3Cline x1='0' y1='140' x2='128' y2='214'/%3E%3C/g%3E%3Cg fill='%23FFF'%3E%3Ccircle cx='0' cy='140' r='32'/%3E%3Ccircle cx='128' cy='66' r='32'/%3E%3Ccircle cx='128' cy='214' r='32'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+  <title>DoorShare</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --surface: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1749D8;
+      --primary-hover: #123bb0;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0f19;
+        --surface: #171e2e;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --danger: #f87171;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(24px, env(safe-area-inset-top))
+        24px
+        max(20px, env(safe-area-inset-bottom));
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      width: 100%;
+      max-width: 360px;
+      margin: auto 0;
+      text-align: center;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .brand {
+      margin-top: 28px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      opacity: 0.7;
+      user-select: none;
+    }
+    .brand svg {
+      width: 14px;
+      height: 20px;
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0 0 32px;
+      color: var(--muted);
+      font-size: 0.96rem;
+      line-height: 1.45;
+    }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .btn {
+      width: 100%;
+      min-height: 58px;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 22px;
+      font: inherit;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.1s ease, background 0.18s ease, opacity 0.15s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn:focus-visible, .link-btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+    .btn:disabled { opacity: 0.65; cursor: default; }
+    .btn.success { background: var(--success); }
+    .btn.secondary {
+      min-height: 48px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-top: 8px;
+    }
+    .btn.secondary:hover:not(:disabled) { opacity: 0.85; background: var(--surface); }
+    .link-btn {
+      margin-top: 22px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    .link-btn:hover { color: var(--text); background: var(--surface); }
+    .btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .pin-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    input[type="password"] {
+      width: 100%;
+      height: 58px;
+      padding: 0 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.65rem;
+      font-weight: 600;
+      letter-spacing: 0.45em;
+      text-align: center;
+      border: none;
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+    input[type="password"]::placeholder {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: normal;
+      color: var(--muted);
+    }
+    input[type="password"]:focus {
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .msg {
+      margin-top: 18px;
+      font-size: 0.92rem;
+      min-height: 1.4em;
+      color: var(--muted);
+    }
+    .msg.error { color: var(--danger); font-weight: 500; }
+    .msg.ok { color: var(--success); font-weight: 600; }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 2.5px solid var(--surface);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      margin: 24px auto 16px;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .shell, .spinner { animation: none; }
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell" id="app">
+    <div class="spinner" aria-label="Loading"></div>
+    <p class="subtitle">Checking access…</p>
+  </main>
+  <footer class="brand" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280">
+      <defs><clipPath id="dc"><path d="M 0 32 A 32 32 0 0 1 32 0 L 168 0 A 32 32 0 0 1 200 32 L 200 280 L 0 280 Z"/></clipPath></defs>
+      <g clip-path="url(#dc)">
+        <rect width="200" height="280" fill="#1749D8"/>
+        <g stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"><line x1="0" y1="140" x2="128" y2="66"/><line x1="0" y1="140" x2="128" y2="214"/></g>
+        <g fill="#FFFFFF"><circle cx="0" cy="140" r="32"/><circle cx="128" cy="66" r="32"/><circle cx="128" cy="214" r="32"/></g>
+      </g>
+    </svg>
+    <span>DoorShare</span>
+  </footer>
+
+  <script>
+    (() => {
+      const API_URL = "/api/doorshare";
+      const app = document.getElementById("app");
+      const token = window.location.hash.replace(/^#/, "").trim();
+
+      const STRINGS = {
+        en: {
+          checking: "Checking access…",
+          tap_to_open: "Tap a door to open",
+          no_doors: "No doors are currently enabled for this link.",
+          opening: "Opening…",
+          opened: "{door} opened",
+          set_pin_title: "Set Your PIN",
+          set_pin_sub: "Choose a 4–6 digit PIN to protect your key on this device.",
+          new_pin: "New PIN",
+          confirm_pin: "Confirm PIN",
+          save_pin: "Save PIN",
+          saving: "Saving…",
+          enter_pin_title: "Enter PIN",
+          enter_pin_sub: "Enter your 4–6 digit PIN to unlock this device.",
+          pin_placeholder: "PIN",
+          continue_btn: "Continue",
+          verifying: "Verifying…",
+          pin_format_err: "PIN must be 4 to 6 digits.",
+          pin_mismatch_err: "PINs do not match.",
+          pin_wrong_err: "Incorrect PIN. Please try again.",
+          locked_title: "Temporarily Locked",
+          locked_msg: "Too many incorrect PIN attempts. Try again in 15 minutes.",
+          rate_title: "Too Many Requests",
+          rate_msg: "Please wait a few minutes and try again.",
+          unavail_title: "Link Unavailable",
+          unavail_msg: "This link is invalid, disabled, or has expired.",
+          invalid_title: "Invalid Link",
+          invalid_msg: "This link is missing its access key.",
+          conn_title: "Connection Error",
+          conn_msg: "Could not reach Home Assistant. Check your connection.",
+          conn_inline: "Connection error. Please try again.",
+          generic_err: "Something went wrong. Please try again.",
+          retry: "Try Again",
+          logout: "Lock this device",
+        },
+        de: {
+          checking: "Zugang wird geprüft…",
+          tap_to_open: "Tippe auf eine Tür zum Öffnen",
+          no_doors: "Für diesen Link sind aktuell keine Türen freigegeben.",
+          opening: "Wird geöffnet…",
+          opened: "{door} geöffnet",
+          set_pin_title: "PIN festlegen",
+          set_pin_sub: "Wähle eine 4–6-stellige PIN, um deinen Schlüssel auf diesem Gerät zu schützen.",
+          new_pin: "Neue PIN",
+          confirm_pin: "PIN bestätigen",
+          save_pin: "PIN speichern",
+          saving: "Wird gespeichert…",
+          enter_pin_title: "PIN eingeben",
+          enter_pin_sub: "Gib deine 4–6-stellige PIN ein, um dieses Gerät freizuschalten.",
+          pin_placeholder: "PIN",
+          continue_btn: "Weiter",
+          verifying: "Wird geprüft…",
+          pin_format_err: "Die PIN muss 4 bis 6 Ziffern lang sein.",
+          pin_mismatch_err: "Die PINs stimmen nicht überein.",
+          pin_wrong_err: "Falsche PIN. Bitte erneut versuchen.",
+          locked_title: "Vorübergehend gesperrt",
+          locked_msg: "Zu viele falsche PIN-Versuche. Bitte in 15 Minuten erneut versuchen.",
+          rate_title: "Zu viele Anfragen",
+          rate_msg: "Bitte warte ein paar Minuten und versuche es erneut.",
+          unavail_title: "Link nicht verfügbar",
+          unavail_msg: "Dieser Link ist ungültig, deaktiviert oder abgelaufen.",
+          invalid_title: "Ungültiger Link",
+          invalid_msg: "Diesem Link fehlt der Zugangsschlüssel.",
+          conn_title: "Verbindungsfehler",
+          conn_msg: "Home Assistant ist nicht erreichbar. Prüfe deine Verbindung.",
+          conn_inline: "Verbindungsfehler. Bitte erneut versuchen.",
+          generic_err: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+          retry: "Erneut versuchen",
+          logout: "Dieses Gerät abmelden",
+        },
+      };
+
+      const langs = navigator.languages && navigator.languages.length
+        ? navigator.languages
+        : [navigator.language || "en"];
+      const lang = langs.some((l) => l.toLowerCase().startsWith("de")) ? "de" : "en";
+      document.documentElement.lang = lang;
+      const dict = STRINGS[lang];
+      const t = (key, vars = {}) =>
+        (dict[key] || STRINGS.en[key] || key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+
+      const initSub = app.querySelector(".subtitle");
+      if (initSub) initSub.textContent = t("checking");
+
+      const ICON_UNLOCK = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
+      const ICON_CHECK = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+      function esc(str) {
+        const div = document.createElement("div");
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      async function callApi(payload) {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, token }),
+        });
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
+        return { ok: res.ok && Boolean(data.ok), status: data.status || "error", data };
+      }
+
+      function renderError(title, message, allowRetry = false) {
+        app.innerHTML = `
+          <h1>${esc(title)}</h1>
+          <p class="subtitle">${esc(message)}</p>
+          ${allowRetry ? `<button class="btn secondary" id="retryBtn">${esc(t("retry"))}</button>` : ""}
+        `;
+        if (allowRetry) {
+          document.getElementById("retryBtn").addEventListener("click", init);
+        }
+      }
+
+      function renderDoors(doors, label, pinRequired = false) {
+        const heading = label && label !== "Guest" ? label : "DoorShare";
+        app.innerHTML = `
+          <h1>${esc(heading)}</h1>
+          <p class="subtitle">${esc(t("tap_to_open"))}</p>
+          <div class="stack" id="doorList"></div>
+          <div class="msg" id="feedback" role="status" aria-live="polite"></div>
+          ${pinRequired ? `<button class="link-btn" id="logoutBtn" type="button">${esc(t("logout"))}</button>` : ""}
+        `;
+        const list = document.getElementById("doorList");
+        const feedback = document.getElementById("feedback");
+
+        const logoutBtn = document.getElementById("logoutBtn");
+        if (logoutBtn) {
+          logoutBtn.addEventListener("click", async () => {
+            logoutBtn.disabled = true;
+            try { await callApi({ action: "logout" }); } catch (_) {}
+            renderPinEntry();
+          });
+        }
+
+        if (doors.length === 0) {
+          feedback.textContent = t("no_doors");
+          return;
+        }
+
+        doors.forEach((door) => {
+          const btn = document.createElement("button");
+          btn.className = "btn";
+          const idleHtml = `${ICON_UNLOCK}<span>${esc(door.name)}</span>`;
+          btn.innerHTML = idleHtml;
+
+          btn.addEventListener("click", async () => {
+            btn.disabled = true;
+            btn.textContent = t("opening");
+            feedback.className = "msg";
+            feedback.textContent = "";
+
+            try {
+              const res = await callApi({ action: "open", door: door.entity_id });
+              if (res.ok) {
+                if (navigator.vibrate) navigator.vibrate(15);
+                btn.classList.add("success");
+                btn.innerHTML = `${ICON_CHECK}<span>${esc(t("opened", { door: door.name }))}</span>`;
+                setTimeout(() => {
+                  btn.classList.remove("success");
+                  btn.innerHTML = idleHtml;
+                  btn.disabled = false;
+                }, 2800);
+              } else {
+                btn.innerHTML = idleHtml;
+                btn.disabled = false;
+                handleStatusError(res.status, feedback);
+              }
+            } catch (_) {
+              btn.innerHTML = idleHtml;
+              btn.disabled = false;
+              feedback.className = "msg error";
+              feedback.textContent = t("conn_inline");
+            }
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      function renderPinSetup() {
+        app.innerHTML = `
+          <h1>${esc(t("set_pin_title"))}</h1>
+          <p class="subtitle">${esc(t("set_pin_sub"))}</p>
+          <form class="pin-form" id="pinForm">
+            <input id="pin1" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="${esc(t("new_pin"))}" aria-label="${esc(t("new_pin"))}" autocomplete="new-password" required autofocus>
+            <input id="pin2" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="${esc(t("confirm_pin"))}" aria-label="${esc(t("confirm_pin"))}" autocomplete="new-password" required>
+            <button class="btn" type="submit" id="submitBtn">${esc(t("save_pin"))}</button>
+          </form>
+          <div class="msg" id="feedback" role="status" aria-live="polite"></div>
+        `;
+        const form = document.getElementById("pinForm");
+        const pin1 = document.getElementById("pin1");
+        const pin2 = document.getElementById("pin2");
+        const submitBtn = document.getElementById("submitBtn");
+        const feedback = document.getElementById("feedback");
+
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const p1 = pin1.value.trim();
+          const p2 = pin2.value.trim();
+          if (!/^\d{4,6}$/.test(p1)) {
+            feedback.className = "msg error";
+            feedback.textContent = t("pin_format_err");
+            return;
+          }
+          if (p1 !== p2) {
+            feedback.className = "msg error";
+            feedback.textContent = t("pin_mismatch_err");
+            return;
+          }
+          submitBtn.disabled = true;
+          submitBtn.textContent = t("saving");
+          feedback.textContent = "";
+          try {
+            const res = await callApi({ action: "set_pin", pin: p1 });
+            if (res.ok) {
+              renderDoors(res.data.doors || [], res.data.label, Boolean(res.data.pin_required));
+            } else {
+              submitBtn.disabled = false;
+              submitBtn.textContent = t("save_pin");
+              handleStatusError(res.status, feedback);
+            }
+          } catch (_) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = t("save_pin");
+            feedback.className = "msg error";
+            feedback.textContent = t("conn_inline");
+          }
+        });
+      }
+
+      function renderPinEntry() {
+        app.innerHTML = `
+          <h1>${esc(t("enter_pin_title"))}</h1>
+          <p class="subtitle">${esc(t("enter_pin_sub"))}</p>
+          <form class="pin-form" id="pinForm">
+            <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="${esc(t("pin_placeholder"))}" aria-label="${esc(t("pin_placeholder"))}" autocomplete="current-password" required autofocus>
+            <button class="btn" type="submit" id="submitBtn">${esc(t("continue_btn"))}</button>
+          </form>
+          <div class="msg" id="feedback" role="status" aria-live="polite"></div>
+        `;
+        const form = document.getElementById("pinForm");
+        const pinInput = document.getElementById("pin");
+        const submitBtn = document.getElementById("submitBtn");
+        const feedback = document.getElementById("feedback");
+
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const pin = pinInput.value.trim();
+          if (!/^\d{4,6}$/.test(pin)) {
+            feedback.className = "msg error";
+            feedback.textContent = t("pin_format_err");
+            return;
+          }
+          submitBtn.disabled = true;
+          submitBtn.textContent = t("verifying");
+          feedback.textContent = "";
+          try {
+            const res = await callApi({ action: "verify_pin", pin });
+            if (res.ok) {
+              renderDoors(res.data.doors || [], res.data.label, Boolean(res.data.pin_required));
+            } else {
+              submitBtn.disabled = false;
+              submitBtn.textContent = t("continue_btn");
+              pinInput.value = "";
+              pinInput.focus();
+              handleStatusError(res.status, feedback);
+            }
+          } catch (_) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = t("continue_btn");
+            feedback.className = "msg error";
+            feedback.textContent = t("conn_inline");
+          }
+        });
+      }
+
+      function handleStatusError(status, feedbackEl) {
+        if (status === "invalid_pin") {
+          feedbackEl.className = "msg error";
+          feedbackEl.textContent = t("pin_wrong_err");
+        } else if (status === "pin_already_set") {
+          renderPinEntry();
+        } else if (status === "pin_setup_required") {
+          renderPinSetup();
+        } else if (status === "pin_required") {
+          renderPinEntry();
+        } else if (status === "locked_out") {
+          renderError(t("locked_title"), t("locked_msg"));
+        } else if (status === "rate_limited") {
+          renderError(t("rate_title"), t("rate_msg"), true);
+        } else if (status === "invalid_or_expired") {
+          renderError(t("unavail_title"), t("unavail_msg"));
+        } else {
+          feedbackEl.className = "msg error";
+          feedbackEl.textContent = t("generic_err");
+        }
+      }
+
+      async function init() {
+        if (!token) {
+          renderError(t("invalid_title"), t("invalid_msg"));
+          return;
+        }
+        try {
+          const res = await callApi({ action: "info" });
+          if (res.ok) {
+            renderDoors(res.data.doors || [], res.data.label, Boolean(res.data.pin_required));
+          } else if (res.status === "pin_setup_required") {
+            renderPinSetup();
+          } else if (res.status === "pin_required") {
+            renderPinEntry();
+          } else if (res.status === "locked_out") {
+            renderError(t("locked_title"), t("locked_msg"));
+          } else if (res.status === "rate_limited") {
+            renderError(t("rate_title"), t("rate_msg"), true);
+          } else {
+            renderError(t("unavail_title"), t("unavail_msg"));
+          }
+        } catch (_) {
+          renderError(t("conn_title"), t("conn_msg"), true);
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

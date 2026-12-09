@@ -1,0 +1,103 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up DoorShare",
+        "description": "Choose the door entities you want to share via temporary or permanent links.",
+        "data": {
+          "doors": "Door entities",
+          "base_url": "Public base URL (optional, defaults to Home Assistant external URL)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DoorShare is already configured."
+    },
+    "error": {
+      "no_doors_selected": "Please select at least one door entity."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DoorShare",
+        "menu_options": {
+          "create_link": "Create new link",
+          "manage_links": "Manage active links",
+          "settings": "Integration settings"
+        }
+      },
+      "create_link": {
+        "title": "Create new link",
+        "description": "Choose which doors to share and how long the link should remain valid.",
+        "data": {
+          "doors": "Doors",
+          "duration": "Duration",
+          "label": "Guest label (optional, e.g. DHL, Sarah)",
+          "pin_required": "Require self-service PIN (recommended for permanent links)"
+        }
+      },
+      "create_link_custom": {
+        "title": "Custom validity window",
+        "description": "Select when the link becomes valid (optional) and when it expires.",
+        "data": {
+          "valid_from": "Valid from (optional, defaults to now)",
+          "valid_until": "Valid until"
+        }
+      },
+      "show_link": {
+        "title": "Share link ready",
+        "description": "Scan the QR code or copy this link for **{label}**:\n\n{qr_code}",
+        "data": {
+          "url": "Share URL"
+        }
+      },
+      "manage_links": {
+        "title": "Manage active links",
+        "description": "Select an active link and choose an action.",
+        "data": {
+          "link_id": "Active link",
+          "action": "Action"
+        }
+      },
+      "settings": {
+        "title": "Integration settings",
+        "data": {
+          "doors": "Door entities",
+          "base_url": "Public base URL (optional)"
+        }
+      }
+    },
+    "error": {
+      "no_doors_selected": "Please select at least one door entity.",
+      "invalid_time_range": "End time must be after start time.",
+      "link_not_found": "Link not found.",
+      "pin_not_enabled": "This link does not have PIN protection enabled."
+    },
+    "abort": {
+      "done": "Done.",
+      "no_active_links": "There are currently no active links.",
+      "link_revoked": "The link has been revoked and all trusted devices were invalidated.",
+      "pin_reset": "PIN has been reset. The recipient can set a new PIN on next open."
+    }
+  },
+  "selector": {
+    "duration": {
+      "options": {
+        "15m": "15 minutes",
+        "1h": "1 hour",
+        "today": "Today (until 23:59)",
+        "weekend": "Weekend (until Sunday 23:59)",
+        "permanent": "Permanent (until revoked)",
+        "custom": "Custom date / time…"
+      }
+    },
+    "link_action": {
+      "options": {
+        "show": "Show / copy link",
+        "reset_pin": "Reset PIN",
+        "revoke": "Revoke link"
+      }
+    }
+  }
+}

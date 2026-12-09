@@ -1,0 +1,10 @@
+[project]
+name = "ha-doorshare"
+version = "0.1.0"
+description = "Share temporary or permanent scoped door lock access in Home Assistant via a link."
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

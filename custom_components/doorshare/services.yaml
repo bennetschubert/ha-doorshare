@@ -1,0 +1,72 @@
+create_link:
+  name: Create share link
+  description: Create a temporary or permanent door-access link and return its URL.
+  fields:
+    label:
+      name: Label
+      description: Optional guest or neighbour name (defaults to "Guest").
+      example: "DHL"
+      selector:
+        text:
+    doors:
+      name: Doors
+      description: Configured door entity IDs to allow (defaults to the first configured door).
+      selector:
+        entity:
+          domain:
+            - lock
+            - button
+            - script
+          multiple: true
+    duration_minutes:
+      name: Duration (minutes)
+      description: Validity in minutes from now (defaults to 15 if neither permanent nor valid_until is set).
+      example: 15
+      selector:
+        number:
+          min: 1
+          max: 43200
+          mode: box
+    permanent:
+      name: Permanent
+      description: Create a permanent link valid until manually revoked (defaults to pin_required=on).
+      default: false
+      selector:
+        boolean:
+    valid_from:
+      name: Valid from
+      description: Optional ISO start timestamp.
+      selector:
+        datetime:
+    valid_until:
+      name: Valid until
+      description: Optional ISO end timestamp (ignored if permanent is true).
+      selector:
+        datetime:
+    pin_required:
+      name: Require PIN
+      description: Override whether the recipient must set a 4-6 digit self-service PIN on first open.
+      selector:
+        boolean:
+
+revoke_link:
+  name: Revoke share link
+  description: Immediately revoke an active link and invalidate all trusted device cookies.
+  fields:
+    link_id:
+      name: Link ID
+      description: The link_id attribute from a DoorShare sensor or create_link response.
+      required: true
+      selector:
+        text:
+
+reset_pin:
+  name: Reset link PIN
+  description: Clear a link's PIN and trusted devices so the recipient can set a new PIN on next open.
+  fields:
+    link_id:
+      name: Link ID
+      description: The link_id attribute from a PIN-protected DoorShare sensor.
+      required: true
+      selector:
+        text:

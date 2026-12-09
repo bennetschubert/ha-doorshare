@@ -1,0 +1,22 @@
+# Secrets & environments
+.env
+.venv/
+venv/
+
+# Python caches & test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local Home Assistant dev runtime state (keep configuration.yaml only)
+dev/ha-config/*
+!dev/ha-config/configuration.yaml
+
+# Editor / OS files
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,401 @@
+"""Unit tests for public guest API handler, CSRF checks, and rate limiting."""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from custom_components.doorshare.const import MAX_PIN_ATTEMPTS
+from custom_components.doorshare.links import IpRateLimiter, LinkRegistry, ShareLink
+from custom_components.doorshare.views import (
+    ApiResponse,
+    is_https_request,
+    is_same_origin,
+    process_guest_api,
+)
+
+
+def _run(coro: Any) -> Any:
+    return asyncio.run(coro)
+
+
+def _make_deps() -> tuple[
+    LinkRegistry, IpRateLimiter, list[tuple[str, str]], list[str], list[int]
+]:
+    now = datetime(2026, 12, 9, 12, 0, 0, tzinfo=UTC)
+    registry = LinkRegistry(clock=lambda: now)
+    limiter = IpRateLimiter(max_failures=3, window_seconds=60, clock=lambda: now)
+    opened: list[tuple[str, str]] = []
+    alerts: list[str] = []
+    saves: list[int] = []
+    return registry, limiter, opened, alerts, saves
+
+
+async def _call(
+    *,
+    registry: LinkRegistry,
+    limiter: IpRateLimiter,
+    opened: list[tuple[str, str]],
+    alerts: list[str],
+    saves: list[int],
+    body: Any,
+    headers: dict[str, str] | None = None,
+    host: str = "localhost:8123",
+    client_ip: str = "10.0.0.5",
+    device_cookie: str | None = None,
+) -> ApiResponse:
+    async def on_open(link: ShareLink, door: str) -> None:
+        opened.append((link.label, door))
+
+    async def on_alert(link: ShareLink) -> None:
+        alerts.append(link.label)
+
+    async def on_save() -> None:
+        saves.append(1)
+
+    return await process_guest_api(
+        headers=headers
+        if headers is not None
+        else {
+            "Sec-Fetch-Site": "same-origin",
+            "Origin": f"http://{host}",
+        },
+        host=host,
+        client_ip=client_ip,
+        device_cookie=device_cookie,
+        body=body,
+        registry=registry,
+        rate_limiter=limiter,
+        resolve_doors=lambda ids: [
+            {"entity_id": d, "name": d.split(".")[-1].replace("_", " ").title()}
+            for d in ids
+        ],
+        on_open=on_open,
+        on_alert=on_alert,
+        on_save=on_save,
+    )
+
+
+def test_same_origin_and_https_helpers() -> None:
+    assert is_same_origin(
+        {"Sec-Fetch-Site": "same-origin", "Origin": "https://abc.ui.nabu.casa"},
+        "abc.ui.nabu.casa",
+    )
+    assert not is_same_origin(
+        {"Sec-Fetch-Site": "cross-site", "Origin": "https://evil.example"},
+        "abc.ui.nabu.casa",
+    )
+    assert not is_same_origin(
+        {"Origin": "https://evil.example"},
+        "abc.ui.nabu.casa",
+    )
+    assert not is_same_origin({}, "abc.ui.nabu.casa")
+
+    assert is_https_request({}, "https")
+    assert is_https_request({"X-Forwarded-Proto": "https, http"}, "http")
+    assert not is_https_request({}, "http")
+
+
+def test_cross_site_request_rejected() -> None:
+    reg, lim, opened, alerts, saves = _make_deps()
+    link = reg.create_link(label="DHL", doors=["button.building_entrance"])
+
+    res = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            headers={"Sec-Fetch-Site": "cross-site", "Origin": "https://evil.com"},
+            body={"action": "open", "token": link.token, "door": "button.building_entrance"},
+        )
+    )
+    assert res.status == 403
+    assert res.payload == {"ok": False, "status": "forbidden"}
+    assert opened == []
+
+
+def test_info_and_open_without_pin() -> None:
+    reg, lim, opened, alerts, saves = _make_deps()
+    link = reg.create_link(
+        label="DHL",
+        doors=["button.building_entrance"],
+        valid_until=datetime(2026, 12, 9, 12, 30, 0, tzinfo=UTC),
+    )
+
+    info = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={"action": "info", "token": link.token},
+        )
+    )
+    assert info.status == 200
+    assert info.payload["ok"] is True
+    assert info.payload["label"] == "DHL"
+    assert info.payload["doors"] == [
+        {"entity_id": "button.building_entrance", "name": "Building Entrance"}
+    ]
+
+    opened_res = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={
+                "action": "open",
+                "token": link.token,
+                "door": "button.building_entrance",
+            },
+        )
+    )
+    assert opened_res.status == 200
+    assert opened == [("DHL", "button.building_entrance")]
+    assert len(saves) == 1
+
+
+def test_pin_flow_hides_metadata_and_alerts_on_lockout() -> None:
+    reg, lim, opened, alerts, saves = _make_deps()
+    link = reg.create_link(
+        label="Neighbour - Sarah",
+        doors=["button.building_entrance"],
+        pin_required=True,
+    )
+
+    # Info before PIN setup leaks no doors/label
+    info = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={"action": "info", "token": link.token},
+        )
+    )
+    assert info.status == 401
+    assert info.payload == {"ok": False, "status": "pin_setup_required"}
+
+    # Claim PIN -> sets cookie & returns doors immediately
+    claimed = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={"action": "set_pin", "token": link.token, "pin": "4242"},
+        )
+    )
+    assert claimed.status == 200
+    assert claimed.set_cookie is not None
+    assert claimed.payload["doors"][0]["entity_id"] == "button.building_entrance"
+
+    # Trigger lockout with wrong PINs from another device
+    for _ in range(MAX_PIN_ATTEMPTS):
+        last = _run(
+            _call(
+                registry=reg,
+                limiter=lim,
+                opened=opened,
+                alerts=alerts,
+                saves=saves,
+                body={"action": "verify_pin", "token": link.token, "pin": "0000"},
+            )
+        )
+    assert last.status == 429
+    assert last.payload == {"ok": False, "status": "locked_out"}
+    assert alerts == ["Neighbour - Sarah"]
+
+
+def test_ip_rate_limiting_blocks_unknown_token_guessing() -> None:
+    reg, lim, opened, alerts, saves = _make_deps()
+
+    for _ in range(3):
+        res = _run(
+            _call(
+                registry=reg,
+                limiter=lim,
+                opened=opened,
+                alerts=alerts,
+                saves=saves,
+                body={"action": "info", "token": "wrong-token"},
+            )
+        )
+        assert res.status == 403
+
+    # 4th attempt is rate-limited
+    blocked = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={"action": "info", "token": "wrong-token"},
+        )
+    )
+    assert blocked.status == 429
+    assert blocked.payload == {"ok": False, "status": "rate_limited"}
+
+
+def test_expired_and_disabled_links_trigger_on_denied_without_leaking() -> None:
+    now = [datetime(2026, 12, 9, 12, 0, 0, tzinfo=UTC)]
+    reg = LinkRegistry(clock=lambda: now[0])
+    lim = IpRateLimiter(max_failures=10, window_seconds=60, clock=lambda: now[0])
+    denied_events: list[tuple[str, str]] = []
+
+    link = reg.create_link(
+        label="DHL",
+        doors=["button.building_entrance"],
+        valid_until=now[0] + timedelta(minutes=15),
+    )
+
+    async def noop_open(l: ShareLink, d: str) -> None:
+        pass
+
+    async def noop_alert(l: ShareLink) -> None:
+        pass
+
+    async def noop_save() -> None:
+        pass
+
+    async def on_denied(l: ShareLink, reason: str) -> None:
+        denied_events.append((l.label, reason))
+
+    # Disable and attempt -> logged as "disabled", zero metadata leaked
+    reg.set_enabled(link.id, False)
+    res1 = _run(
+        process_guest_api(
+            headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8123"},
+            host="localhost:8123",
+            client_ip="10.0.0.5",
+            device_cookie=None,
+            body={"action": "info", "token": link.token},
+            registry=reg,
+            rate_limiter=lim,
+            resolve_doors=lambda ids: [],
+            on_open=noop_open,
+            on_alert=noop_alert,
+            on_denied=on_denied,
+            on_save=noop_save,
+        )
+    )
+    assert res1.status == 403
+    assert res1.payload == {"ok": False, "status": "invalid_or_expired"}
+    assert denied_events == [("DHL", "disabled")]
+
+    # Re-enable, advance past expiry, and attempt -> logged as "expired"
+    reg.set_enabled(link.id, True)
+    now[0] += timedelta(minutes=20)
+    assert reg.list_links() == []  # hidden from active links immediately
+    res2 = _run(
+        process_guest_api(
+            headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8123"},
+            host="localhost:8123",
+            client_ip="10.0.0.5",
+            device_cookie=None,
+            body={"action": "info", "token": link.token},
+            registry=reg,
+            rate_limiter=lim,
+            resolve_doors=lambda ids: [],
+            on_open=noop_open,
+            on_alert=noop_alert,
+            on_denied=on_denied,
+            on_save=noop_save,
+        )
+    )
+    assert res2.status == 403
+    assert res2.payload == {"ok": False, "status": "invalid_or_expired"}
+    assert denied_events == [("DHL", "disabled"), ("DHL", "expired")]
+
+
+def test_logout_revokes_only_current_device_cookie() -> None:
+    reg, lim, opened, alerts, saves = _make_deps()
+    link = reg.create_link(
+        label="Neighbour - Tom",
+        doors=["button.building_entrance"],
+        pin_required=True,
+    )
+    c1 = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={"action": "set_pin", "token": link.token, "pin": "1111"},
+        )
+    ).set_cookie
+    c2 = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={"action": "verify_pin", "token": link.token, "pin": "1111"},
+        )
+    ).set_cookie
+
+    # Logout device 1 -> clears cookie & invalidates c1, while c2 stays trusted
+    out = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            device_cookie=c1,
+            body={"action": "logout", "token": link.token},
+        )
+    )
+    assert out.status == 200
+    assert out.clear_cookie is True
+    assert reg.inspect(link.token, device_cookie=c1).status == "pin_required"
+    assert reg.inspect(link.token, device_cookie=c2).ok is True
+
+
+def test_removed_configured_door_cannot_be_opened_by_existing_link() -> None:
+    reg, lim, opened, alerts, saves = _make_deps()
+    link = reg.create_link(
+        label="Alex",
+        doors=["button.building_entrance", "lock.flat_door"],
+    )
+
+    async def on_open(l: ShareLink, d: str) -> None:
+        opened.append((l.label, d))
+
+    async def noop_alert(l: ShareLink) -> None:
+        pass
+
+    async def noop_save() -> None:
+        pass
+
+    # lock.flat_door was removed from integration settings
+    res = _run(
+        process_guest_api(
+            headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8123"},
+            host="localhost:8123",
+            client_ip="10.0.0.5",
+            device_cookie=None,
+            body={"action": "open", "token": link.token, "door": "lock.flat_door"},
+            registry=reg,
+            rate_limiter=lim,
+            configured_doors={"button.building_entrance"},
+            resolve_doors=lambda ids: [{"entity_id": d, "name": d} for d in ids],
+            on_open=on_open,
+            on_alert=noop_alert,
+            on_save=noop_save,
+        )
+    )
+    assert res.status == 403
+    assert res.payload == {"ok": False, "status": "door_not_allowed"}
+    assert opened == []

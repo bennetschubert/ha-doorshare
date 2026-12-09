@@ -1,0 +1,103 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DoorShare einrichten",
+        "description": "Wähle die Tür-Entitäten aus, die du über temporäre oder dauerhafte Links teilen möchtest.",
+        "data": {
+          "doors": "Tür-Entitäten",
+          "base_url": "Öffentliche Basis-URL (optional, Standard: externe Home-Assistant-URL)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DoorShare ist bereits eingerichtet."
+    },
+    "error": {
+      "no_doors_selected": "Bitte wähle mindestens eine Tür-Entität aus."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DoorShare",
+        "menu_options": {
+          "create_link": "Neuen Link erstellen",
+          "manage_links": "Aktive Links verwalten",
+          "settings": "Integrationseinstellungen"
+        }
+      },
+      "create_link": {
+        "title": "Neuen Link erstellen",
+        "description": "Wähle die freizugebenden Türen und die Gültigkeitsdauer des Links.",
+        "data": {
+          "doors": "Türen",
+          "duration": "Gültigkeit",
+          "label": "Bezeichnung / Gast (optional, z. B. DHL, Sarah)",
+          "pin_required": "PIN-Schutz aktivieren (Gast legt PIN selbst fest, ideal für Nachbarn)"
+        }
+      },
+      "create_link_custom": {
+        "title": "Benutzerdefinierter Zeitraum",
+        "description": "Lege fest, ab wann der Link gültig ist (optional) und wann er abläuft.",
+        "data": {
+          "valid_from": "Gültig ab (optional, Standard: sofort)",
+          "valid_until": "Gültig bis"
+        }
+      },
+      "show_link": {
+        "title": "Link bereit zum Teilen",
+        "description": "Scanne den QR-Code oder kopiere den Link für **{label}**:\n\n{qr_code}",
+        "data": {
+          "url": "Share-URL"
+        }
+      },
+      "manage_links": {
+        "title": "Aktive Links verwalten",
+        "description": "Wähle einen aktiven Link und die gewünschte Aktion.",
+        "data": {
+          "link_id": "Aktiver Link",
+          "action": "Aktion"
+        }
+      },
+      "settings": {
+        "title": "Integrationseinstellungen",
+        "data": {
+          "doors": "Tür-Entitäten",
+          "base_url": "Öffentliche Basis-URL (optional)"
+        }
+      }
+    },
+    "error": {
+      "no_doors_selected": "Bitte wähle mindestens eine Tür-Entität aus.",
+      "invalid_time_range": "Das Enddatum muss nach dem Startdatum liegen.",
+      "link_not_found": "Link wurde nicht gefunden.",
+      "pin_not_enabled": "Für diesen Link ist kein PIN-Schutz aktiviert."
+    },
+    "abort": {
+      "done": "Fertig.",
+      "no_active_links": "Es gibt aktuell keine aktiven Links.",
+      "link_revoked": "Der Link wurde widerrufen und alle vertrauenswürdigen Geräte wurden abgemeldet.",
+      "pin_reset": "PIN wurde zurückgesetzt. Der Empfänger kann beim nächsten Öffnen eine neue PIN festlegen."
+    }
+  },
+  "selector": {
+    "duration": {
+      "options": {
+        "15m": "15 Minuten",
+        "1h": "1 Stunde",
+        "today": "Heute (bis 23:59)",
+        "weekend": "Wochenende (bis Sonntag 23:59)",
+        "permanent": "Dauerhaft (bis Widerruf)",
+        "custom": "Benutzerdefinierter Zeitraum…"
+      }
+    },
+    "link_action": {
+      "options": {
+        "show": "Link anzeigen / kopieren",
+        "reset_pin": "PIN zurücksetzen",
+        "revoke": "Link widerrufen"
+      }
+    }
+  }
+}
