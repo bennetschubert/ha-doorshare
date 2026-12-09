@@ -40,6 +40,13 @@ Let people into your building or home **without** handing out spare keys, instal
 - **Native Home Assistant integration**: Manage links and QR codes in **Configure**, control active links via auto-cleaned HA devices (`Status`, `Last used`, `Uses`, `Enabled`, per-door switches, `Require PIN`, `Valid until`), and trigger automations via native HA events.
 - **Admin-only services**: `doorshare.create_link` (returns `{ id, url, ... }`), `doorshare.revoke_link`, and `doorshare.reset_pin` for automations, scripts, and custom triggers.
 
+## Prerequisites
+
+- **Remote HTTPS access to Home Assistant** *(required for guests outside your Wi-Fi)*: DoorShare serves the guest page directly from your Home Assistant instance, so it must be reachable over HTTPS—for example via **Home Assistant Cloud (Nabu Casa)**, a **Cloudflare Tunnel**, or your own **reverse proxy + domain** (Caddy, Nginx, Traefik, etc.).
+- **At least one door entity in Home Assistant**: Any `lock`, `button`, `switch`, or `script` entity controlling your building buzzer or smart lock.
+- **Home Assistant 2024.10+** (and **HACS** for easy installation and updates).
+- **2FA (MFA) enabled** on your Home Assistant user accounts *(strongly recommended whenever exposing HA remotely)*.
+
 ## Installation (HACS)
 
 1. Open **HACS** in Home Assistant.
