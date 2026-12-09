@@ -303,7 +303,11 @@
       const langs = navigator.languages && navigator.languages.length
         ? navigator.languages
         : [navigator.language || "en"];
-      const lang = langs.some((l) => l.toLowerCase().startsWith("de")) ? "de" : "en";
+      const lang =
+        langs
+          .map((l) => l.toLowerCase().split("-")[0])
+          .find((code) => Object.prototype.hasOwnProperty.call(STRINGS, code)) ||
+        "en";
       document.documentElement.lang = lang;
       const dict = STRINGS[lang];
       const t = (key, vars = {}) =>

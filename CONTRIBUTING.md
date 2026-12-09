@@ -75,11 +75,22 @@ custom_components/doorshare/
 ├── sensor.py             # Dynamic Status, Last used & Uses sensors per link
 ├── switch.py             # Dynamic Enabled, Require PIN & per-door switches
 ├── datetime.py           # Dynamic Valid until datetime entity
+├── diagnostics.py        # Secret-free HA diagnostics download
 ├── services.yaml         # Service schemas for create_link / revoke_link / reset_pin
 ├── brand/                # HA local integration icons (256x256, 512x512)
 ├── translations/         # en.json, de.json (PRs for more languages welcome!)
-└── www/guest.html        # Single self-contained mobile guest page
+└── www/
+    ├── guest.html        # Single self-contained mobile guest page
+    └── preview.png       # Open Graph link preview card (1200x630)
 ```
+
+## Adding a Translation
+
+Translations are one of the easiest and most helpful ways to contribute — no Python setup required:
+
+1. **Home Assistant UI**: Copy `custom_components/doorshare/translations/en.json` to `custom_components/doorshare/translations/<lang>.json` (using the ISO 639-1 code, e.g., `fr.json`, `es.json`, `nl.json`) and translate the string values (keep keys and `{placeholders}` unchanged).
+2. **Mobile Guest Page**: In `custom_components/doorshare/www/guest.html`, add a matching `<lang>: { ... }` entry inside the `STRINGS` object. The page automatically detects the visitor's browser language from `STRINGS` and falls back to English for any missing keys.
+3. Open a pull request — CI (`hassfest`) will automatically validate the JSON structure.
 
 ## Pull Request Checklist
 

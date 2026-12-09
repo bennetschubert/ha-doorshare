@@ -11,7 +11,12 @@
 <p align="center">
   <a href="https://github.com/bennetschubert/ha-doorshare/actions/workflows/ci.yml"><img src="https://github.com/bennetschubert/ha-doorshare/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/bennetschubert/ha-doorshare/releases"><img src="https://img.shields.io/github/v/release/bennetschubert/ha-doorshare" alt="Release" /></a>
+  <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/bennetschubert/ha-doorshare" alt="License" /></a>
+</p>
+
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=bennetschubert&repository=ha-doorshare&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store." /></a>
 </p>
 
 ---
@@ -49,6 +54,12 @@ Let people into your building or home **without** handing out spare keys, instal
 - **2FA (MFA) enabled** on your Home Assistant user accounts *(strongly recommended whenever exposing HA remotely)*.
 
 ## Installation (HACS)
+
+Click the button below to add DoorShare directly in HACS:
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bennetschubert&repository=ha-doorshare&category=integration)
+
+Or add it manually:
 
 1. Open **HACS** in Home Assistant.
 2. Click the menu (**⋮**) in the top-right corner → **Custom repositories**.
@@ -141,6 +152,8 @@ Because the guest page (`/doorshare#<token>`) and API (`/api/doorshare`) are ser
 - **Cryptography & brute-force protection**: 192-bit random tokens, `scrypt` salted PIN hashes, SHA-256 device cookie hashes, constant-time comparisons, 5-attempt / 15-minute per-link PIN lockout, and secondary per-IP rate limiting.
 - **Browser hardening**: `HttpOnly; SameSite=Strict` (+ `Secure` over HTTPS) cookies, `Sec-Fetch-Site` / `Origin` checks, strict CSP (`frame-ancestors 'none'`), and `Referrer-Policy: no-referrer`.
 
+See [SECURITY.md](SECURITY.md) for the full security model and private vulnerability reporting instructions.
+
 ## Troubleshooting
 
 - **Guest link shows "Connection Error" or doesn't load on mobile data**: Verify your Home Assistant instance is reachable remotely over HTTPS (Nabu Casa, Cloudflare Tunnel, or reverse proxy) and that **Public base URL** (if set manually in *Configure → Integration settings*) matches that URL.
@@ -155,7 +168,10 @@ Because the guest page (`/doorshare#<token>`) and API (`/api/doorshare`) are ser
 
 ## Contributing
 
-Contributions are very welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the fast local development setup (`pytest`, `ruff`, Playwright screenshots, and the single-container HA Docker harness).
+Contributions — including new translations, bug reports, blueprints, and code — are very welcome!
+
+- **Questions, ideas & automations**: Start a thread in [GitHub Discussions](https://github.com/bennetschubert/ha-doorshare/discussions).
+- **Development & translations**: See [CONTRIBUTING.md](CONTRIBUTING.md) for the fast local dev setup (`pytest`, `ruff`, `mypy`, Playwright screenshots, the single-container HA Docker harness) and the step-by-step translation guide.
 
 ## License
 
