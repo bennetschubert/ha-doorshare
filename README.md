@@ -38,7 +38,7 @@ Let people into your building or home **without** handing out spare keys, instal
 - **Self-service PIN + trusted devices**: Optional per-link 4–6 digit PIN chosen by the recipient on first open. Trusted devices get 1-tap unlocking via an `HttpOnly; SameSite=Strict` cookie (up to 10 devices per link), while forwarded links are blocked by the PIN.
 - **Zero-friction guest page**: Frameless mobile web page with automatic dark/light mode and browser language detection (`en`/`de`).
 - **Native Home Assistant integration**: Manage links and QR codes in **Configure**, control active links via auto-cleaned HA devices (`Status`, `Last used`, `Uses`, `Enabled`, per-door switches, `Require PIN`, `Valid until`), and trigger automations via native HA events.
-- **Admin-only services**: `doorshare.create_link` (returns `{ id, url, ... }`), `doorshare.revoke_link`, and `doorshare.reset_pin` — ideal for 1-tap Apple/Android Shortcuts.
+- **Admin-only services**: `doorshare.create_link` (returns `{ id, url, ... }`), `doorshare.revoke_link`, and `doorshare.reset_pin` for automations, scripts, and custom triggers.
 
 ## Installation (HACS)
 
@@ -92,31 +92,38 @@ If you want extra protection (for example on permanent neighbour links), you can
 | <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="420" /> | <img src="assets/screenshots/ha-manage-links.png" alt="Manage active DoorShare links" width="420" /> |
 | Live sensors, Activity logbook, and reversible switches (`Enabled`, per-door access, `Require PIN`, `Valid until`). | Re-show a link's QR/URL, reset a forgotten PIN, or permanently revoke a link. |
 
-### 4. 1-Tap Sharing with Apple Shortcuts (iOS)
-Use the `doorshare.create_link` service (returns `{ id, url, label, doors, valid_until, pin_required }`):
-1. **Home Assistant → Call Service**: `doorshare.create_link` with `{"label": "DHL", "duration_minutes": 15}`
-2. **Get Dictionary Value**: key `url` from the service result
-3. **Share** (opens the native iOS Share Sheet directly for WhatsApp/iMessage) or **Copy to Clipboard**
+## Automations & Blueprints
 
-### 5. Notification Automations
-DoorShare intentionally does not hardcode notification routing—use standard Home Assistant automations on its native events:
+Because DoorShare exposes native Home Assistant **events**, **services**, and **entities**, you can automate it however you like without hardcoded notification settings.
 
-```yaml
-alias: "DoorShare: Notify on Door Opened"
-trigger:
-  - trigger: event
-    event_type: doorshare_door_opened
-action:
-  - action: notify.mobile_app_your_phone
-    data:
-      title: "DoorShare"
-      message: "{{ trigger.event.data.door_name }} opened by {{ trigger.event.data.label }}"
-```
+### 1. Activity & Security Notifications (1-Click Blueprint)
+Get notified when a door is opened, a PIN locks out after 5 failed tries, or someone attempts an expired/disabled link—with an optional filter to silence regular neighbour links while still keeping security alerts on:
 
-Available events:
+[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fbennetschubert%2Fha-doorshare%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdoorshare%2Fnotify_on_activity.yaml)
+
+Or build your own automations using DoorShare's 3 native events:
 - `doorshare_door_opened` (`link_id`, `label`, `door_entity_id`, `door_name`, `use_count`)
 - `doorshare_pin_locked_out` (`link_id`, `label`)
 - `doorshare_access_denied` (`link_id`, `label`, `reason`: `expired` | `disabled` | `not_yet_valid`)
+
+### 2. Dynamic Link Creation (`doorshare.create_link`)
+The admin-only `doorshare.create_link` service creates a link and returns `{ id, url, label, doors, valid_until, pin_required }` as a service response. Useful for:
+- **Doorbell while away**: Automatically create a 15-minute building-door link when someone rings and send it to your phone to forward.
+- **Calendar-triggered access**: When a calendar event like *"Cleaner"* or *"Guest"* starts, generate a scoped link valid for the event duration.
+- **Dashboard buttons, voice assistants, or mobile shortcuts**: Trigger a pre-configured link in one tap from any platform.
+
+```yaml
+action: doorshare.create_link
+data:
+  label: "Delivery"
+  doors:
+    - switch.building_entrance
+  duration_minutes: 15
+response_variable: new_link
+```
+
+### 3. Auto-Pause Links (e.g., Vacation Mode)
+Every active link has a native **`Enabled`** switch (`switch.doorshare_<label>_enabled`). You can pause and resume links automatically from any standard Home Assistant automation—for example, disabling a cleaner's or pet sitter's link whenever your *Vacation Mode* helper turns off, without losing their PIN or trusted devices.
 
 ## Security Notes
 

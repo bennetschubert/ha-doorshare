@@ -1,0 +1,97 @@
+blueprint:
+  name: "DoorShare: Notify on Door Activity"
+  description: >
+    Send a push notification to your phone when a DoorShare link opens a door,
+    gets locked out after failed PIN attempts, or is attempted while expired or
+    disabled. Optionally ignore specific link labels (such as regular
+    neighbours) for normal door opens while still receiving security alerts.
+  domain: automation
+  source_url: https://github.com/bennetschubert/ha-doorshare/blob/main/blueprints/automation/doorshare/notify_on_activity.yaml
+  input:
+    notify_device:
+      name: Mobile device to notify
+      description: Home Assistant Companion App device that receives notifications.
+      selector:
+        device:
+          integration: mobile_app
+    notify_on_open:
+      name: Notify when a door is opened
+      default: true
+      selector:
+        boolean:
+    notify_on_security_events:
+      name: Notify on PIN lockouts & expired/disabled link attempts
+      default: true
+      selector:
+        boolean:
+    ignored_labels:
+      name: Silence normal opens for these labels (optional)
+      description: >
+        Comma-separated list of link labels to skip for normal door-open
+        notifications (e.g. "Neighbour - Sarah, Neighbour - Tom"). Security
+        alerts (PIN lockout / disabled / expired) are still sent.
+      default: ""
+      selector:
+        text:
+
+mode: parallel
+max: 10
+
+variables:
+  notify_on_open: !input notify_on_open
+  notify_on_security_events: !input notify_on_security_events
+  ignored_labels_raw: !input ignored_labels
+  ignored_labels: >-
+    {{ ignored_labels_raw.split(',') | map('trim') | map('lower') | reject('eq', '') | list }}
+  event_label: "{{ trigger.event.data.get('label', 'Guest') }}"
+
+triggers:
+  - trigger: event
+    event_type: doorshare_door_opened
+    id: opened
+  - trigger: event
+    event_type: doorshare_pin_locked_out
+    id: locked_out
+  - trigger: event
+    event_type: doorshare_access_denied
+    id: denied
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: opened
+          - condition: template
+            value_template: >-
+              {{ notify_on_open and (event_label | lower) not in ignored_labels }}
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "DoorShare"
+            message: >-
+              {{ trigger.event.data.door_name }} opened by {{ event_label }}.
+      - conditions:
+          - condition: trigger
+            id: locked_out
+          - condition: template
+            value_template: "{{ notify_on_security_events }}"
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "DoorShare Security Alert"
+            message: >-
+              5 failed PIN attempts on '{{ event_label }}' — temporarily locked for 15 minutes.
+      - conditions:
+          - condition: trigger
+            id: denied
+          - condition: template
+            value_template: "{{ notify_on_security_events }}"
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "DoorShare Alert"
+            message: >-
+              Blocked attempt on {{ trigger.event.data.reason | replace('_', ' ') }} link '{{ event_label }}'.
