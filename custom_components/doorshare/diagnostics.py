@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .const import CONF_BASE_URL, CONF_DOORS
+from .const import CONF_BASE_URL
 from .links import LinkRegistry
 
 if TYPE_CHECKING:
@@ -19,7 +19,6 @@ def build_diagnostics_data(
     """Build a secret-free diagnostics snapshot (never includes tokens/hashes)."""
     active = registry.list_links()
     return {
-        "configured_doors": list(config.get(CONF_DOORS, [])),
         "custom_base_url_configured": bool(str(config.get(CONF_BASE_URL, "")).strip()),
         "active_link_count": len(active),
         "active_links": [

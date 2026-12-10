@@ -100,13 +100,23 @@
       line-height: 1.45;
     }
     .note {
-      margin: -14px 0 24px;
-      padding: 11px 15px;
-      border-radius: 12px;
-      background: var(--surface);
-      color: var(--text);
+      margin: -12px 0 24px;
+      padding: 2px 4px;
+      color: var(--muted);
       font-size: 0.9rem;
-      line-height: 1.45;
+      line-height: 1.5;
+      display: inline-flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 7px;
+      text-align: left;
+    }
+    .note svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      margin-top: 3px;
+      opacity: 0.8;
     }
     .validity {
       margin: 16px 0 0;
@@ -496,6 +506,7 @@
 
       const ICON_UNLOCK = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
       const ICON_CHECK = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+      const ICON_INFO = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
 
       function esc(str) {
         const div = document.createElement("div");
@@ -555,7 +566,7 @@
         app.innerHTML = `
           <h1>${esc(heading)}</h1>
           <p class="subtitle">${esc(t("tap_to_open"))}</p>
-          ${note ? `<p class="note">${esc(note)}</p>` : ""}
+          ${note ? `<p class="note">${ICON_INFO}<span>${esc(note)}</span></p>` : ""}
           <div class="stack" id="doorList"></div>
           ${validUntilText ? `<p class="validity">${esc(t("valid_until", { time: validUntilText }))}</p>` : ""}
           <div class="msg" id="feedback" role="status" aria-live="polite"></div>

@@ -75,13 +75,11 @@ custom_components/doorshare/
 ├── manifest.json         # HA metadata & dependencies
 ├── const.py              # Constants & event names
 ├── __init__.py           # Setup/unload, Store, services, entity auto-cleanup
-├── config_flow.py        # Setup & menu-driven OptionsFlow (with QR codes)
+├── config_flow.py        # Setup, settings OptionsFlow & link ConfigSubentryFlow
 ├── links.py              # Pure-Python LinkRegistry & IpRateLimiter (stdlib only)
 ├── views.py              # Public GET /doorshare & POST /api/doorshare views
 ├── sensor.py             # Dynamic Status, Last used & Uses sensors per link
-├── switch.py             # Dynamic Enabled, Require PIN & per-door switches
-├── datetime.py           # Dynamic Valid from & Valid until datetime entities
-├── text.py               # Dynamic Guest note text entity
+├── switch.py             # Dynamic Enabled switch per link
 ├── diagnostics.py        # Secret-free HA diagnostics download
 ├── services.yaml         # Service schemas for create_link / revoke_link / reset_pin
 ├── brand/                # HA local integration icons (256x256, 512x512)

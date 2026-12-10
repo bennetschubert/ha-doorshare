@@ -3,85 +3,86 @@
     "step": {
       "user": {
         "title": "DoorShare instellen",
-        "description": "Kies de deurentiteiten die je wilt delen via tijdelijke of permanente links.",
+        "description": "Stel optioneel een eigen publieke basis-URL in, of laat leeg om automatisch de externe Home Assistant-URL te gebruiken. Je kiest deuren direct bij het aanmaken van elke link.",
         "data": {
-          "doors": "Deurentiteiten",
           "base_url": "Publieke basis-URL (optioneel, standaard de externe URL van Home Assistant)"
         }
       }
     },
     "abort": {
       "single_instance_allowed": "DoorShare is al geconfigureerd."
-    },
-    "error": {
-      "no_doors_selected": "Selecteer minimaal één deurentiteit."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "DoorShare",
-        "menu_options": {
-          "create_link": "Nieuwe link maken",
-          "manage_links": "Actieve links beheren",
-          "settings": "Integratie-instellingen"
-        }
-      },
-      "create_link": {
-        "title": "Nieuwe link maken",
-        "description": "Kies welke deuren je wilt delen en hoe lang de link geldig blijft.",
-        "data": {
-          "doors": "Deuren",
-          "duration": "Duur",
-          "label": "Naam gast (optioneel, bijv. DHL, Sarah)",
-          "note": "Notitie voor gast (optioneel, bijv. Stevig duwen — 3e verdieping links)",
-          "pin_required": "Pincode vereisen (laat leeg zodat de ontvanger er zelf een kiest bij eerste gebruik)",
-          "pin": "Initiële pincode (optioneel, 4–6 cijfers)"
-        }
-      },
-      "create_link_custom": {
-        "title": "Aangepaste geldigheidsperiode",
-        "description": "Selecteer vanaf wanneer de link geldig is (optioneel) en wanneer deze verloopt.",
-        "data": {
-          "valid_from": "Geldig vanaf (optioneel, standaard nu)",
-          "valid_until": "Geldig tot"
-        }
-      },
-      "show_link": {
-        "title": "Deellink gereed",
-        "description": "Scan de QR-code of kopieer deze link voor **{label}**:\n\n{qr_code}",
-        "data": {
-          "url": "Deel-URL"
-        }
-      },
-      "manage_links": {
-        "title": "Actieve links beheren",
-        "description": "Selecteer een actieve link en kies een actie.",
-        "data": {
-          "link_id": "Actieve link",
-          "action": "Actie"
-        }
-      },
-      "settings": {
         "title": "Integratie-instellingen",
         "data": {
-          "doors": "Deurentiteiten",
           "base_url": "Publieke basis-URL (optioneel)"
         }
       }
-    },
-    "error": {
-      "no_doors_selected": "Selecteer minimaal één deurentiteit.",
-      "invalid_time_range": "De eindtijd moet na de begintijd liggen.",
-      "link_not_found": "Link niet gevonden.",
-      "pin_not_enabled": "Pincodebeveiliging is niet ingeschakeld voor deze link.",
-      "invalid_pin_format": "De pincode moet uit 4 tot 6 cijfers bestaan."
-    },
-    "abort": {
-      "done": "Klaar.",
-      "no_active_links": "Er zijn momenteel geen actieve links.",
-      "link_revoked": "De link is ingetrokken en alle vertrouwde apparaten zijn afgemeld.",
-      "pin_reset": "Pincode is gereset. De ontvanger kan bij het volgende bezoek een nieuwe pincode kiezen."
+    }
+  },
+  "config_subentries": {
+    "link": {
+      "entry_type": "Deellink",
+      "initiate_flow": {
+        "user": "Deellink toevoegen",
+        "reconfigure": "QR-code tonen / link beheren"
+      },
+      "step": {
+        "user": {
+          "title": "Nieuwe link maken",
+          "description": "Kies welke deuren je wilt delen en hoe lang de link geldig blijft.",
+          "data": {
+            "doors": "Deuren",
+            "duration": "Duur",
+            "label": "Naam gast (optioneel, bijv. DHL, Sarah)",
+            "note": "Notitie voor gast (optioneel, bijv. Stevig duwen — 3e verdieping links)",
+            "pin_required": "Pincode vereisen (laat leeg zodat de ontvanger er zelf een kiest bij eerste gebruik)",
+            "pin": "Initiële pincode (optioneel, 4–6 cijfers)"
+          }
+        },
+        "custom": {
+          "title": "Aangepaste geldigheidsperiode",
+          "description": "Selecteer vanaf wanneer de link geldig is (optioneel) en wanneer deze verloopt.",
+          "data": {
+            "valid_from": "Geldig vanaf (optioneel, standaard nu)",
+            "valid_until": "Geldig tot"
+          }
+        },
+        "show_link": {
+          "title": "Deellink gereed",
+          "description": "Scan de QR-code of kopieer deze link voor **{label}**:\n\n{qr_code}",
+          "data": {
+            "url": "Deel-URL"
+          }
+        },
+        "reconfigure": {
+          "title": "QR-code tonen / link beheren",
+          "data": {
+            "doors": "Deuren",
+            "label": "Naam gast",
+            "note": "Notitie voor gast (optioneel, bijv. Stevig duwen — 3e verdieping links)",
+            "valid_from": "Geldig vanaf (optioneel, standaard nu)",
+            "valid_until": "Geldig tot (leeg laten voor permanent)",
+            "pin_required": "Pincode vereisen (laat leeg zodat de ontvanger er zelf een kiest bij eerste gebruik)",
+            "pin": "Pincode instellen / wijzigen (optioneel, 4–6 cijfers)",
+            "reset_pin": "Pincode resetten (pincode en vertrouwde apparaten wissen)"
+          }
+        }
+      },
+      "error": {
+        "no_doors_selected": "Selecteer minimaal één deurentiteit.",
+        "invalid_time_range": "De eindtijd moet na de begintijd liggen.",
+        "invalid_pin_format": "De pincode moet uit 4 tot 6 cijfers bestaan."
+      },
+      "abort": {
+        "done": "Klaar.",
+        "entry_not_loaded": "DoorShare moet geladen zijn voordat je links kunt toevoegen.",
+        "link_not_found": "Link niet gevonden.",
+        "pin_reset": "Pincode is gereset. De ontvanger kan bij het volgende bezoek een nieuwe pincode kiezen."
+      }
     }
   },
   "entity": {
@@ -104,25 +105,6 @@
     "switch": {
       "enabled": {
         "name": "Ingeschakeld"
-      },
-      "pin_required": {
-        "name": "Pincode vereist"
-      },
-      "allow_door": {
-        "name": "{door} toestaan"
-      }
-    },
-    "datetime": {
-      "valid_from": {
-        "name": "Geldig vanaf"
-      },
-      "valid_until": {
-        "name": "Geldig tot"
-      }
-    },
-    "text": {
-      "note": {
-        "name": "Notitie voor gast"
       }
     }
   },
@@ -135,13 +117,6 @@
         "weekend": "Weekend (tot zondag 23:59)",
         "permanent": "Permanent (tot intrekking)",
         "custom": "Aangepaste datum / tijd…"
-      }
-    },
-    "link_action": {
-      "options": {
-        "show": "Link tonen / kopiëren",
-        "reset_pin": "Pincode resetten",
-        "revoke": "Link intrekken"
       }
     }
   },
@@ -156,7 +131,7 @@
         },
         "doors": {
           "name": "Deuren",
-          "description": "Geconfigureerde deurentiteiten om toe te staan (standaard de eerste geconfigureerde deur)."
+          "description": "Deurentiteiten om op deze link toe te staan (lock, button, cover, script of switch)."
         },
         "duration_minutes": {
           "name": "Duur (minuten)",

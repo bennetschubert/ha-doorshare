@@ -3,85 +3,86 @@
     "step": {
       "user": {
         "title": "Configurar DoorShare",
-        "description": "Elige las entidades de puerta que quieres compartir mediante enlaces temporales o permanentes.",
+        "description": "Opcionalmente configura una URL pública base, o déjala vacía para usar automáticamente la URL externa de Home Assistant. Elegirás las puertas al crear cada enlace.",
         "data": {
-          "doors": "Entidades de puerta",
           "base_url": "URL pública base (opcional, usa por defecto la URL externa de Home Assistant)"
         }
       }
     },
     "abort": {
       "single_instance_allowed": "DoorShare ya está configurado."
-    },
-    "error": {
-      "no_doors_selected": "Selecciona al menos una entidad de puerta."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "DoorShare",
-        "menu_options": {
-          "create_link": "Crear nuevo enlace",
-          "manage_links": "Gestionar enlaces activos",
-          "settings": "Ajustes de la integración"
-        }
-      },
-      "create_link": {
-        "title": "Crear nuevo enlace",
-        "description": "Elige qué puertas compartir y durante cuánto tiempo será válido el enlace.",
-        "data": {
-          "doors": "Puertas",
-          "duration": "Duración",
-          "label": "Etiqueta del invitado (opcional, p. ej. DHL, Sarah)",
-          "note": "Nota para el invitado (opcional, p. ej. Empuja fuerte — 3.º izquierda)",
-          "pin_required": "Requerir PIN (deja el PIN vacío para que el destinatario elija uno al abrirlo por primera vez)",
-          "pin": "PIN inicial (opcional, 4–6 dígitos)"
-        }
-      },
-      "create_link_custom": {
-        "title": "Ventana de validez personalizada",
-        "description": "Selecciona cuándo pasa a ser válido el enlace (opcional) y cuándo caduca.",
-        "data": {
-          "valid_from": "Válido desde (opcional, ahora por defecto)",
-          "valid_until": "Válido hasta"
-        }
-      },
-      "show_link": {
-        "title": "Enlace listo para compartir",
-        "description": "Escanea el código QR o copia este enlace para **{label}**:\n\n{qr_code}",
-        "data": {
-          "url": "URL compartida"
-        }
-      },
-      "manage_links": {
-        "title": "Gestionar enlaces activos",
-        "description": "Selecciona un enlace activo y elige una acción.",
-        "data": {
-          "link_id": "Enlace activo",
-          "action": "Acción"
-        }
-      },
-      "settings": {
         "title": "Ajustes de la integración",
         "data": {
-          "doors": "Entidades de puerta",
           "base_url": "URL pública base (opcional)"
         }
       }
-    },
-    "error": {
-      "no_doors_selected": "Selecciona al menos una entidad de puerta.",
-      "invalid_time_range": "La fecha de fin debe ser posterior a la de inicio.",
-      "link_not_found": "Enlace no encontrado.",
-      "pin_not_enabled": "Este enlace no tiene la protección con PIN activada.",
-      "invalid_pin_format": "El PIN debe tener entre 4 y 6 dígitos."
-    },
-    "abort": {
-      "done": "Hecho.",
-      "no_active_links": "Actualmente no hay enlaces activos.",
-      "link_revoked": "El enlace ha sido revocado y todos los dispositivos de confianza han sido invalidados.",
-      "pin_reset": "Se ha restablecido el PIN. El destinatario podrá elegir uno nuevo la próxima vez que abra el enlace."
+    }
+  },
+  "config_subentries": {
+    "link": {
+      "entry_type": "Enlace compartido",
+      "initiate_flow": {
+        "user": "Añadir enlace compartido",
+        "reconfigure": "Mostrar QR / gestionar enlace"
+      },
+      "step": {
+        "user": {
+          "title": "Crear nuevo enlace",
+          "description": "Elige qué puertas compartir y durante cuánto tiempo será válido el enlace.",
+          "data": {
+            "doors": "Puertas",
+            "duration": "Duración",
+            "label": "Etiqueta del invitado (opcional, p. ej. DHL, Sarah)",
+            "note": "Nota para el invitado (opcional, p. ej. Empuja fuerte — 3.º izquierda)",
+            "pin_required": "Requerir PIN (deja el PIN vacío para que el destinatario elija uno al abrirlo por primera vez)",
+            "pin": "PIN inicial (opcional, 4–6 dígitos)"
+          }
+        },
+        "custom": {
+          "title": "Ventana de validez personalizada",
+          "description": "Selecciona cuándo pasa a ser válido el enlace (opcional) y cuándo caduca.",
+          "data": {
+            "valid_from": "Válido desde (opcional, ahora por defecto)",
+            "valid_until": "Válido hasta"
+          }
+        },
+        "show_link": {
+          "title": "Enlace listo para compartir",
+          "description": "Escanea el código QR o copia este enlace para **{label}**:\n\n{qr_code}",
+          "data": {
+            "url": "URL compartida"
+          }
+        },
+        "reconfigure": {
+          "title": "Mostrar QR / gestionar enlace",
+          "data": {
+            "doors": "Puertas",
+            "label": "Etiqueta del invitado",
+            "note": "Nota para el invitado (opcional, p. ej. Empuja fuerte — 3.º izquierda)",
+            "valid_from": "Válido desde (opcional, ahora por defecto)",
+            "valid_until": "Válido hasta (dejar vacío para permanente)",
+            "pin_required": "Requerir PIN (deja el PIN vacío para que el destinatario elija uno al abrirlo por primera vez)",
+            "pin": "Establecer / cambiar PIN (opcional, 4–6 dígitos)",
+            "reset_pin": "Restablecer PIN (borrar PIN y dispositivos de confianza)"
+          }
+        }
+      },
+      "error": {
+        "no_doors_selected": "Selecciona al menos una entidad de puerta.",
+        "invalid_time_range": "La fecha de fin debe ser posterior a la de inicio.",
+        "invalid_pin_format": "El PIN debe tener entre 4 y 6 dígitos."
+      },
+      "abort": {
+        "done": "Hecho.",
+        "entry_not_loaded": "DoorShare debe estar cargado antes de añadir enlaces.",
+        "link_not_found": "Enlace no encontrado.",
+        "pin_reset": "Se ha restablecido el PIN. El destinatario podrá elegir uno nuevo la próxima vez que abra el enlace."
+      }
     }
   },
   "entity": {
@@ -104,25 +105,6 @@
     "switch": {
       "enabled": {
         "name": "Activado"
-      },
-      "pin_required": {
-        "name": "Requerir PIN"
-      },
-      "allow_door": {
-        "name": "Permitir {door}"
-      }
-    },
-    "datetime": {
-      "valid_from": {
-        "name": "Válido desde"
-      },
-      "valid_until": {
-        "name": "Válido hasta"
-      }
-    },
-    "text": {
-      "note": {
-        "name": "Nota para el invitado"
       }
     }
   },
@@ -135,13 +117,6 @@
         "weekend": "Fin de semana (hasta el domingo 23:59)",
         "permanent": "Permanente (hasta revocarlo)",
         "custom": "Fecha / hora personalizada…"
-      }
-    },
-    "link_action": {
-      "options": {
-        "show": "Mostrar / copiar enlace",
-        "reset_pin": "Restablecer PIN",
-        "revoke": "Revocar enlace"
       }
     }
   },
@@ -156,7 +131,7 @@
         },
         "doors": {
           "name": "Puertas",
-          "description": "Entidades de puerta configuradas a permitir (por defecto, la primera puerta configurada)."
+          "description": "Entidades de puerta a permitir en este enlace (lock, button, cover, script o switch)."
         },
         "duration_minutes": {
           "name": "Duración (minutos)",

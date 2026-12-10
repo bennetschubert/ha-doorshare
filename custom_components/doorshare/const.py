@@ -1,12 +1,15 @@
 """Constants for the DoorShare integration."""
 
 DOMAIN = "doorshare"
+SUBENTRY_TYPE_LINK = "link"
 
 STORAGE_KEY = f"{DOMAIN}.links"
 STORAGE_VERSION = 1
 
 CONF_DOORS = "doors"
 CONF_BASE_URL = "base_url"
+
+ALLOWED_DOOR_DOMAINS = ("lock", "button", "cover", "script", "switch")
 
 COOKIE_NAME = "doorshare_device"
 COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60  # 1 year (sliding)

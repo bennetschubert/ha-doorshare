@@ -204,7 +204,7 @@ def register_views(hass: HomeAssistant) -> None:
     from homeassistant.components.http import HomeAssistantView
 
     from . import async_record_event, async_trigger_door, resolve_door_info
-    from .const import CONF_DOORS, DOMAIN
+    from .const import DOMAIN
 
     guest_html_path = Path(__file__).parent / "www" / "guest.html"
     preview_png_path = Path(__file__).parent / "www" / "preview.png"
@@ -343,9 +343,6 @@ def register_views(hass: HomeAssistant) -> None:
                 await runtime.async_save()
                 await runtime.async_sync_entities()
 
-            cfg = {**entry.data, **entry.options}
-            allowed_configured_doors = set(cfg.get(CONF_DOORS, []))
-
             api_res = await process_guest_api(
                 headers=request.headers,
                 host=request.host,
@@ -354,7 +351,6 @@ def register_views(hass: HomeAssistant) -> None:
                 body=body,
                 registry=runtime.registry,
                 rate_limiter=runtime.rate_limiter,
-                configured_doors=allowed_configured_doors,
                 resolve_doors=lambda ids: resolve_door_info(hass, ids),
                 on_open=_on_open,
                 on_alert=_on_alert,

@@ -43,7 +43,6 @@ async def async_setup_entry(
 
     def _sync(active_links: list[ShareLink]) -> None:
         active_by_id = {link.id: link for link in active_links}
-        to_add: list[_BaseLinkSensor] = []
 
         for link_id, link in active_by_id.items():
             existing = entities.get(link_id)
@@ -54,7 +53,10 @@ async def async_setup_entry(
                     DoorShareUseCountSensor(link),
                 ]
                 entities[link_id] = group
-                to_add.extend(group)
+                async_add_entities(
+                    group,
+                    config_subentry_id=runtime.subentry_id_for_link(link_id),
+                )
             else:
                 for sensor in existing:
                     sensor.update_link(link)
@@ -62,9 +64,6 @@ async def async_setup_entry(
         for stale_id in list(entities):
             if stale_id not in active_by_id:
                 entities.pop(stale_id, None)
-
-        if to_add:
-            async_add_entities(to_add)
 
     runtime.platform_sync_callbacks.append(_sync)
     _sync(runtime.registry.list_links())

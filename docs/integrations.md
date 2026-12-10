@@ -74,6 +74,7 @@ Create a 15-minute delivery link and open the iOS Share Sheet (or copy it straig
      - `Authorization`: `Bearer <YOUR_LONG_LIVED_TOKEN>`
      - `Content-Type`: `application/json`
    - **Request Body** (`JSON`):
+     - `doors`: `["switch.building_entrance"]` *(array of door entity IDs)*
      - `label`: `Delivery` *(or use **Ask Each Time**)*
      - `duration_minutes`: `15`
 3. Add **Get Dictionary Value**: Key `service_response.url` from **Contents of URL**.

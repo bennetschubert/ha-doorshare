@@ -3,85 +3,86 @@
     "step": {
       "user": {
         "title": "DoorShare einrichten",
-        "description": "Wähle die Tür-Entitäten aus, die du über temporäre oder dauerhafte Links teilen möchtest.",
+        "description": "Optional kannst du eine eigene öffentliche Basis-URL angeben – leer lassen nutzt automatisch die externe Home-Assistant-URL. Türen wählst du direkt beim Erstellen jedes Links aus.",
         "data": {
-          "doors": "Tür-Entitäten",
           "base_url": "Öffentliche Basis-URL (optional, Standard: externe Home-Assistant-URL)"
         }
       }
     },
     "abort": {
       "single_instance_allowed": "DoorShare ist bereits eingerichtet."
-    },
-    "error": {
-      "no_doors_selected": "Bitte wähle mindestens eine Tür-Entität aus."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "DoorShare",
-        "menu_options": {
-          "create_link": "Neuen Link erstellen",
-          "manage_links": "Aktive Links verwalten",
-          "settings": "Integrationseinstellungen"
-        }
-      },
-      "create_link": {
-        "title": "Neuen Link erstellen",
-        "description": "Wähle die freizugebenden Türen und die Gültigkeitsdauer des Links.",
-        "data": {
-          "doors": "Türen",
-          "duration": "Gültigkeit",
-          "label": "Bezeichnung / Gast (optional, z. B. DHL, Sarah)",
-          "note": "Hinweis für den Gast (optional, z. B. Kräftig drücken — 3. OG links)",
-          "pin_required": "PIN-Schutz aktivieren (PIN leer lassen, damit der Gast sie selbst festlegt)",
-          "pin": "Start-PIN (optional, 4–6 Ziffern)"
-        }
-      },
-      "create_link_custom": {
-        "title": "Benutzerdefinierter Zeitraum",
-        "description": "Lege fest, ab wann der Link gültig ist (optional) und wann er abläuft.",
-        "data": {
-          "valid_from": "Gültig ab (optional, Standard: sofort)",
-          "valid_until": "Gültig bis"
-        }
-      },
-      "show_link": {
-        "title": "Link bereit zum Teilen",
-        "description": "Scanne den QR-Code oder kopiere den Link für **{label}**:\n\n{qr_code}",
-        "data": {
-          "url": "Share-URL"
-        }
-      },
-      "manage_links": {
-        "title": "Aktive Links verwalten",
-        "description": "Wähle einen aktiven Link und die gewünschte Aktion.",
-        "data": {
-          "link_id": "Aktiver Link",
-          "action": "Aktion"
-        }
-      },
-      "settings": {
         "title": "Integrationseinstellungen",
         "data": {
-          "doors": "Tür-Entitäten",
           "base_url": "Öffentliche Basis-URL (optional)"
         }
       }
-    },
-    "error": {
-      "no_doors_selected": "Bitte wähle mindestens eine Tür-Entität aus.",
-      "invalid_time_range": "Das Enddatum muss nach dem Startdatum liegen.",
-      "link_not_found": "Link wurde nicht gefunden.",
-      "pin_not_enabled": "Für diesen Link ist kein PIN-Schutz aktiviert.",
-      "invalid_pin_format": "Die PIN muss 4 bis 6 Ziffern lang sein."
-    },
-    "abort": {
-      "done": "Fertig.",
-      "no_active_links": "Es gibt aktuell keine aktiven Links.",
-      "link_revoked": "Der Link wurde widerrufen und alle vertrauenswürdigen Geräte wurden abgemeldet.",
-      "pin_reset": "PIN wurde zurückgesetzt. Der Empfänger kann beim nächsten Öffnen eine neue PIN festlegen."
+    }
+  },
+  "config_subentries": {
+    "link": {
+      "entry_type": "Freigabelink",
+      "initiate_flow": {
+        "user": "Freigabelink hinzufügen",
+        "reconfigure": "QR-Code / Link verwalten"
+      },
+      "step": {
+        "user": {
+          "title": "Neuen Link erstellen",
+          "description": "Wähle die freizugebenden Türen und die Gültigkeitsdauer des Links.",
+          "data": {
+            "doors": "Türen",
+            "duration": "Gültigkeit",
+            "label": "Bezeichnung / Gast (optional, z. B. DHL, Sarah)",
+            "note": "Hinweis für den Gast (optional, z. B. Kräftig drücken — 3. OG links)",
+            "pin_required": "PIN-Schutz aktivieren (PIN leer lassen, damit der Gast sie selbst festlegt)",
+            "pin": "Start-PIN (optional, 4–6 Ziffern)"
+          }
+        },
+        "custom": {
+          "title": "Benutzerdefinierter Zeitraum",
+          "description": "Lege fest, ab wann der Link gültig ist (optional) und wann er abläuft.",
+          "data": {
+            "valid_from": "Gültig ab (optional, Standard: sofort)",
+            "valid_until": "Gültig bis"
+          }
+        },
+        "show_link": {
+          "title": "Link bereit zum Teilen",
+          "description": "Scanne den QR-Code oder kopiere den Link für **{label}**:\n\n{qr_code}",
+          "data": {
+            "url": "Share-URL"
+          }
+        },
+        "reconfigure": {
+          "title": "QR-Code / Link verwalten",
+          "data": {
+            "doors": "Türen",
+            "label": "Bezeichnung / Gast",
+            "note": "Hinweis für den Gast (optional, z. B. Kräftig drücken — 3. OG links)",
+            "valid_from": "Gültig ab (optional, Standard: sofort)",
+            "valid_until": "Gültig bis (leer lassen für dauerhaft)",
+            "pin_required": "PIN-Schutz aktivieren (PIN leer lassen, damit der Gast sie selbst festlegt)",
+            "pin": "PIN festlegen / ändern (optional, 4–6 Ziffern)",
+            "reset_pin": "PIN zurücksetzen (PIN & vertrauenswürdige Geräte löschen)"
+          }
+        }
+      },
+      "error": {
+        "no_doors_selected": "Bitte wähle mindestens eine Tür-Entität aus.",
+        "invalid_time_range": "Das Enddatum muss nach dem Startdatum liegen.",
+        "invalid_pin_format": "Die PIN muss 4 bis 6 Ziffern lang sein."
+      },
+      "abort": {
+        "done": "Fertig.",
+        "entry_not_loaded": "DoorShare muss geladen sein, bevor Links hinzugefügt werden können.",
+        "link_not_found": "Link wurde nicht gefunden.",
+        "pin_reset": "PIN wurde zurückgesetzt. Der Empfänger kann beim nächsten Öffnen eine neue PIN festlegen."
+      }
     }
   },
   "entity": {
@@ -104,25 +105,6 @@
     "switch": {
       "enabled": {
         "name": "Aktiviert"
-      },
-      "pin_required": {
-        "name": "PIN erforderlich"
-      },
-      "allow_door": {
-        "name": "{door} erlauben"
-      }
-    },
-    "datetime": {
-      "valid_from": {
-        "name": "Gültig ab"
-      },
-      "valid_until": {
-        "name": "Gültig bis"
-      }
-    },
-    "text": {
-      "note": {
-        "name": "Hinweis für den Gast"
       }
     }
   },
@@ -135,13 +117,6 @@
         "weekend": "Wochenende (bis Sonntag 23:59)",
         "permanent": "Dauerhaft (bis Widerruf)",
         "custom": "Benutzerdefinierter Zeitraum…"
-      }
-    },
-    "link_action": {
-      "options": {
-        "show": "Link anzeigen / kopieren",
-        "reset_pin": "PIN zurücksetzen",
-        "revoke": "Link widerrufen"
       }
     }
   },
@@ -156,7 +131,7 @@
         },
         "doors": {
           "name": "Türen",
-          "description": "Freizugebende konfigurierte Tür-Entitäten (Standard: die erste konfigurierte Tür)."
+          "description": "Tür-Entitäten für diesen Link (lock, button, cover, script oder switch)."
         },
         "duration_minutes": {
           "name": "Dauer (Minuten)",

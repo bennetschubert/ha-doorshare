@@ -442,6 +442,62 @@ class LinkRegistry:
         link.note = note.strip()[:200] if isinstance(note, str) else ""
         return True
 
+    def set_label(self, link_id: str, label: str) -> bool:
+        """Update a link's human-readable label."""
+        link = self._links.get(link_id)
+        if link is None:
+            return False
+        link.label = label.strip() or "Guest"
+        return True
+
+    def update_link(
+        self,
+        link_id: str,
+        *,
+        doors: list[str],
+        label: str,
+        note: str,
+        valid_from: datetime,
+        valid_until: datetime | None,
+        pin_required: bool,
+        pin: str | None = None,
+    ) -> bool:
+        """Atomically update a link's editable configuration."""
+        link = self._links.get(link_id)
+        if link is None:
+            return False
+        clean_doors = list(dict.fromkeys(d.strip() for d in doors if d.strip()))
+        if not clean_doors:
+            raise ValueError("At least one door entity must be selected")
+        start = _ensure_utc(valid_from)
+        end = _ensure_utc(valid_until) if valid_until is not None else None
+        if end is not None and end <= start:
+            raise ValueError("valid_until must be after valid_from")
+
+        clean_pin = pin.strip() if isinstance(pin, str) else ""
+        if clean_pin:
+            if not _is_valid_pin_format(clean_pin):
+                raise ValueError("PIN must be 4 to 6 digits")
+            pin_required = True
+
+        link.doors = clean_doors
+        link.label = label.strip() or "Guest"
+        link.note = note.strip()[:200] if isinstance(note, str) else ""
+        link.valid_from = start
+        link.valid_until = end
+        link.pin_required = pin_required
+        if clean_pin:
+            link.pin_hash = _hash_pin(clean_pin)
+            link.device_hashes.clear()
+            link.failed_pin_attempts = 0
+            link.locked_until = None
+        elif not pin_required:
+            link.pin_hash = None
+            link.device_hashes.clear()
+            link.failed_pin_attempts = 0
+            link.locked_until = None
+        return True
+
     # --- Guest operations ---
 
     def inspect(

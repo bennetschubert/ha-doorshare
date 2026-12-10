@@ -6,11 +6,12 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 import logging
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from .const import (
+    ALLOWED_DOOR_DOMAINS,
     CONF_BASE_URL,
-    CONF_DOORS,
     DOMAIN,
     EVENT_ACCESS_DENIED,
     EVENT_DOOR_OPENED,
@@ -18,6 +19,7 @@ from .const import (
     GUEST_PAGE_PATH,
     STORAGE_KEY,
     STORAGE_VERSION,
+    SUBENTRY_TYPE_LINK,
 )
 from .links import IpRateLimiter, LinkRegistry, ShareLink
 
@@ -30,7 +32,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 LOCK_FEATURE_OPEN = 1  # LockEntityFeature.OPEN bitmask
-PLATFORMS = ["sensor", "switch", "datetime", "text"]
+PLATFORMS = ["sensor", "switch"]
 
 SERVICE_CREATE_LINK = "create_link"
 SERVICE_LIST_LINKS = "list_links"
@@ -46,6 +48,9 @@ class DoorShareRuntimeData:
     rate_limiter: IpRateLimiter
     async_save: Callable[[], Awaitable[None]]
     async_sync_entities: Callable[[], Awaitable[None]]
+    subentry_id_for_link: Callable[[str], str | None] = lambda _: None
+    synced_subentry_ids: set[str] = field(default_factory=set)
+    suppress_reload: bool = False
     platform_sync_callbacks: list[Callable[[list[ShareLink]], None]] = field(
         default_factory=list
     )
@@ -122,6 +127,34 @@ class DoorShareRuntimeData:
     async def async_set_note(self, link_id: str, note: str) -> bool:
         """Update guest note on a link, persist, and sync HA entities."""
         if not self.registry.set_note(link_id, note):
+            return False
+        await self.async_save()
+        await self.async_sync_entities()
+        return True
+
+    async def async_update_link(
+        self,
+        link_id: str,
+        *,
+        doors: list[str],
+        label: str,
+        note: str,
+        valid_from: datetime,
+        valid_until: datetime | None,
+        pin_required: bool,
+        pin: str | None = None,
+    ) -> bool:
+        """Update a link's editable configuration, persist, and sync HA entities."""
+        if not self.registry.update_link(
+            link_id,
+            doors=doors,
+            label=label,
+            note=note,
+            valid_from=valid_from,
+            valid_until=valid_until,
+            pin_required=pin_required,
+            pin=pin,
+        ):
             return False
         await self.async_save()
         await self.async_sync_entities()
@@ -336,21 +369,20 @@ def _register_services(hass: HomeAssistant) -> None:
         await _require_admin(call)
         entry = _get_entry()
         runtime: DoorShareRuntimeData = entry.runtime_data
-        cfg = {**entry.data, **entry.options}
-        configured_doors = list(cfg.get(CONF_DOORS, []))
 
-        requested_doors = call.data.get("doors")
-        if requested_doors:
-            allowed = set(configured_doors)
-            doors = [d for d in requested_doors if d in allowed]
-            if not doors:
-                raise HomeAssistantError(
-                    "None of the requested doors are configured in DoorShare"
-                )
-        elif configured_doors:
-            doors = [configured_doors[0]]
-        else:
-            raise HomeAssistantError("No doors configured in DoorShare")
+        requested_doors = [
+            str(d).strip() for d in call.data.get("doors", []) if str(d).strip()
+        ]
+        if not requested_doors:
+            raise HomeAssistantError("At least one door entity must be specified")
+        invalid_doors = [
+            d for d in requested_doors if d.split(".", 1)[0] not in ALLOWED_DOOR_DOMAINS
+        ]
+        if invalid_doors:
+            raise HomeAssistantError(
+                f"Unsupported door entity domain: {', '.join(invalid_doors)}"
+            )
+        doors = requested_doors
 
         permanent = bool(call.data.get("permanent", False))
         valid_from = _parse_dt(call.data.get("valid_from"))
@@ -428,7 +460,7 @@ def _register_services(hass: HomeAssistant) -> None:
         handle_create_link,
         schema=vol.Schema(
             {
-                vol.Optional("doors"): [str],
+                vol.Required("doors"): [str],
                 vol.Optional("label", default="Guest"): str,
                 vol.Optional("duration_minutes"): vol.All(
                     vol.Coerce(int), vol.Range(min=1)
@@ -468,6 +500,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: DoorShareConfigEntry
 ) -> bool:
     """Set up DoorShare from a config entry."""
+    from homeassistant.config_entries import ConfigSubentry
     from homeassistant.helpers import (
         device_registry as dr,
     )
@@ -489,20 +522,66 @@ async def async_setup_entry(
     async def _async_save() -> None:
         await store.async_save({"links": registry.dump()})
 
+    def _subentry_id_for_link(link_id: str) -> str | None:
+        for subentry in entry.subentries.values():
+            if (
+                subentry.subentry_type == SUBENTRY_TYPE_LINK
+                and subentry.unique_id == link_id
+            ):
+                return str(subentry.subentry_id)
+        return None
+
+    def _sync_subentries(active_links: list[ShareLink]) -> None:
+        active_by_id = {link.id: link for link in active_links}
+        existing_by_link_id = {
+            sub.unique_id: sub
+            for sub in entry.subentries.values()
+            if sub.subentry_type == SUBENTRY_TYPE_LINK and sub.unique_id
+        }
+
+        runtime.suppress_reload = True
+        try:
+            for link_id, link in active_by_id.items():
+                if link_id not in existing_by_link_id:
+                    hass.config_entries.async_add_subentry(
+                        entry,
+                        ConfigSubentry(
+                            data=MappingProxyType({"link_id": link.id}),
+                            subentry_type=SUBENTRY_TYPE_LINK,
+                            title=link.label,
+                            unique_id=link.id,
+                        ),
+                    )
+                runtime.synced_subentry_ids.add(link_id)
+
+            for link_id, sub in list(existing_by_link_id.items()):
+                if link_id not in active_by_id:
+                    runtime.synced_subentry_ids.discard(link_id)
+                    hass.config_entries.async_remove_subentry(
+                        entry, sub.subentry_id
+                    )
+        finally:
+            runtime.suppress_reload = False
+
     async def _async_sync_entities(*_: Any) -> None:
         active = registry.list_links()
         active_by_id = {link.id: link for link in active}
         active_ids = set(active_by_id)
 
+        _sync_subentries(active)
+
         # Let platforms add new entities & refresh existing ones
         for cb in list(runtime.platform_sync_callbacks):
             cb(active)
 
-        # Auto-cleanup expired/revoked entities
+        # Auto-cleanup expired/revoked and legacy config entities
         ent_reg = er.async_get(hass)
         for ent in list(er.async_entries_for_config_entry(ent_reg, entry.entry_id)):
             link_id = ent.unique_id.split("_", 1)[0]
-            if link_id not in active_ids or ent.domain == "button":
+            obsolete_entity = ent.domain in ("button", "datetime", "text") or (
+                ent.domain == "switch" and not ent.unique_id.endswith("_enabled")
+            )
+            if link_id not in active_ids or obsolete_entity:
                 ent_reg.async_remove(ent.entity_id)
 
         dev_reg = dr.async_get(hass)
@@ -518,6 +597,7 @@ async def async_setup_entry(
         rate_limiter=IpRateLimiter(),
         async_save=_async_save,
         async_sync_entities=_async_sync_entities,
+        subentry_id_for_link=_subentry_id_for_link,
     )
     entry.runtime_data = runtime
 
@@ -527,6 +607,7 @@ async def async_setup_entry(
         _register_services(hass)
         domain_state["registered"] = True
 
+    _sync_subentries(registry.list_links())
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await _async_sync_entities()
 
@@ -542,7 +623,21 @@ async def async_setup_entry(
 async def _async_update_listener(
     hass: HomeAssistant, entry: DoorShareConfigEntry
 ) -> None:
-    """Reload DoorShare when options are updated."""
+    """Handle options or subentry updates (including revoking deleted subentries)."""
+    runtime = getattr(entry, "runtime_data", None)
+    if runtime is not None:
+        if runtime.suppress_reload:
+            return
+        current_ids = {
+            sub.unique_id
+            for sub in entry.subentries.values()
+            if sub.subentry_type == SUBENTRY_TYPE_LINK and sub.unique_id
+        }
+        removed_ids = runtime.synced_subentry_ids - current_ids
+        if removed_ids:
+            for link_id in removed_ids:
+                runtime.registry.revoke_link(link_id)
+            await runtime.async_save()
     await hass.config_entries.async_reload(entry.entry_id)
 
 

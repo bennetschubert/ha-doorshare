@@ -245,18 +245,6 @@ def _login_ha(page: Page, username: str, password: str) -> None:
         page.wait_for_load_state("networkidle")
 
 
-def _open_configure_menu_item(
-    page: Page, en_label: str, de_label: str
-) -> None:
-    """Open DoorShare's Configure menu and click a specific menu item."""
-    page.get_by_role("button", name="Configure").or_(
-        page.get_by_role("button", name="Konfigurieren")
-    ).first.click()
-    page.wait_for_timeout(600)
-    page.get_by_text(en_label).or_(page.get_by_text(de_label)).first.click()
-    page.wait_for_timeout(700)
-
-
 def _close_dialog(page: Page) -> None:
     close_btn = page.get_by_role("button", name="Close").or_(
         page.get_by_role("button", name="Schließen")
@@ -269,7 +257,7 @@ def _close_dialog(page: Page) -> None:
 
 
 def capture_ha_screenshots(username: str, password: str) -> None:
-    """Capture Home Assistant config flow, QR code, and device screenshots."""
+    """Capture Home Assistant subentry UI, QR code, and device screenshots."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -281,42 +269,89 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         )
         page = ctx.new_page()
         _login_ha(page, username, password)
-        page.wait_for_timeout(1200)
+        page.wait_for_timeout(1500)
 
-        # 1. Integration settings (same form as initial setup)
-        _open_configure_menu_item(
-            page, "Integration settings", "Integrationseinstellungen"
+        # 1. Integration settings (parent Configure icon button)
+        config_btns = page.get_by_role("button", name="Configure").or_(
+            page.get_by_role("button", name="Konfigurieren")
         )
+        config_btns.first.click()
+        page.wait_for_timeout(700)
         page.screenshot(path=str(OUT_DIR / "ha-settings.png"))
         print("Saved", OUT_DIR / "ha-settings.png")
         _close_dialog(page)
 
-        # 2. Create new link form
-        _open_configure_menu_item(page, "Create new link", "Neuen Link erstellen")
+        # 2. "+ Add share link" subentry flow form
+        add_btn = page.get_by_role("button", name="Add share link").or_(
+            page.get_by_role("button", name="Freigabelink hinzufügen")
+        )
+        add_btn.first.click()
+        page.wait_for_timeout(800)
         page.screenshot(path=str(OUT_DIR / "ha-create-link.png"))
         print("Saved", OUT_DIR / "ha-create-link.png")
-        _close_dialog(page)
 
-        # 3. Manage active links -> 4. Share link ready (QR code)
-        _open_configure_menu_item(
-            page, "Manage active links", "Aktive Links verwalten"
-        )
+        # If no link subentry exists yet, select a door & submit to create "Sarah"
+        has_link = page.locator('a[href*="/config/devices/device/"]').count() > 0
+        if not has_link:
+            entity_picker = page.get_by_label("Select an entity", exact=False).or_(
+                page.get_by_label("Entität auswählen", exact=False)
+            )
+            if entity_picker.count() > 0:
+                entity_picker.first.click()
+                page.wait_for_timeout(400)
+                page.keyboard.type("Building Entrance")
+                page.wait_for_timeout(500)
+                page.keyboard.press("ArrowDown")
+                page.keyboard.press("Enter")
+                page.wait_for_timeout(400)
+            label_input = page.get_by_label("Guest label", exact=False).or_(
+                page.get_by_label("Bezeichnung", exact=False)
+            )
+            if label_input.count() > 0:
+                label_input.first.fill("Sarah")
+            note_input = page.get_by_label("Guest note", exact=False).or_(
+                page.get_by_label("Hinweis", exact=False)
+            )
+            if note_input.count() > 0:
+                note_input.first.fill("Push firmly — 3rd floor left")
+            page.get_by_role("button", name="Submit").or_(
+                page.get_by_role("button", name="Absenden")
+            ).first.click()
+            page.wait_for_timeout(900)
+            page.screenshot(path=str(OUT_DIR / "ha-qr-code.png"))
+            print("Saved", OUT_DIR / "ha-qr-code.png")
+            page.get_by_role("button", name="Submit").or_(
+                page.get_by_role("button", name="Absenden")
+            ).first.click()
+            page.wait_for_timeout(1200)
+            finish_btn = page.get_by_role("button", name="Finish").or_(
+                page.get_by_role("button", name="Fertig")
+            )
+            if finish_btn.count() > 0:
+                finish_btn.first.click()
+                page.wait_for_timeout(800)
+        else:
+            _close_dialog(page)
+            reconf_btn = (
+                page.get_by_role("button", name="Show QR / manage link")
+                .or_(page.get_by_role("button", name="QR-Code / Link verwalten"))
+                .or_(config_btns.nth(1))
+            )
+            reconf_btn.first.click()
+            page.wait_for_timeout(700)
+            page.get_by_role("button", name="Submit").or_(
+                page.get_by_role("button", name="Absenden")
+            ).first.click()
+            page.wait_for_timeout(800)
+            page.screenshot(path=str(OUT_DIR / "ha-qr-code.png"))
+            print("Saved", OUT_DIR / "ha-qr-code.png")
+            _close_dialog(page)
+
+        # 3. Integration overview with native link subentry & "+ Add share link"
         page.screenshot(path=str(OUT_DIR / "ha-manage-links.png"))
         print("Saved", OUT_DIR / "ha-manage-links.png")
 
-        submit_btn = page.get_by_role("button", name="Submit").or_(
-            page.get_by_role("button", name="Absenden")
-        ).first
-        submit_btn.click()
-        page.get_by_text("Share link ready").or_(
-            page.get_by_text("Link bereit zum Teilen")
-        ).first.wait_for(timeout=10000)
-        page.wait_for_timeout(600)
-
-        page.screenshot(path=str(OUT_DIR / "ha-qr-code.png"))
-        print("Saved", OUT_DIR / "ha-qr-code.png")
-
-        # 5. Navigate directly to the first DoorShare link device page
+        # 4. Navigate directly to the first DoorShare link device page
         href = page.locator('a[href*="/config/devices/device/"]').first.get_attribute(
             "href"
         )

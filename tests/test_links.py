@@ -419,3 +419,31 @@ def test_set_valid_from_and_set_note() -> None:
     assert link.note == "Ring twice"
     assert reg.set_note(link.id, "x" * 250) is True
     assert len(link.note) == 200
+
+    # Updating label trims whitespace and defaults blank to "Guest"
+    assert reg.set_label(link.id, "  Alex  ") is True
+    assert link.label == "Alex"
+    assert reg.set_label(link.id, "   ") is True
+    assert link.label == "Guest"
+
+    # Atomic update_link updates all editable settings at once (including setting a PIN)
+    assert (
+        reg.update_link(
+            link.id,
+            doors=["lock.flat_door"],
+            label="Sarah",
+            note="3rd floor left",
+            valid_from=clock.now,
+            valid_until=None,
+            pin_required=False,
+            pin="2468",
+        )
+        is True
+    )
+    assert link.doors == ["lock.flat_door"]
+    assert link.label == "Sarah"
+    assert link.note == "3rd floor left"
+    assert link.valid_until is None
+    assert link.pin_required is True
+    assert link.pin_state == "set"
+    assert reg.verify_pin(link.token, "2468").ok is True

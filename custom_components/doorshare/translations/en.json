@@ -3,85 +3,86 @@
     "step": {
       "user": {
         "title": "Set up DoorShare",
-        "description": "Choose the door entities you want to share via temporary or permanent links.",
+        "description": "Optionally set a custom public base URL, or leave it empty to auto-detect your Home Assistant external URL. You pick doors directly when adding each share link.",
         "data": {
-          "doors": "Door entities",
           "base_url": "Public base URL (optional, defaults to Home Assistant external URL)"
         }
       }
     },
     "abort": {
       "single_instance_allowed": "DoorShare is already configured."
-    },
-    "error": {
-      "no_doors_selected": "Please select at least one door entity."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "DoorShare",
-        "menu_options": {
-          "create_link": "Create new link",
-          "manage_links": "Manage active links",
-          "settings": "Integration settings"
-        }
-      },
-      "create_link": {
-        "title": "Create new link",
-        "description": "Choose which doors to share and how long the link should remain valid.",
-        "data": {
-          "doors": "Doors",
-          "duration": "Duration",
-          "label": "Guest label (optional, e.g. DHL, Sarah)",
-          "note": "Guest note (optional, e.g. Push firmly — 3rd floor left)",
-          "pin_required": "Require PIN (leave PIN empty so recipient chooses one on first open)",
-          "pin": "Initial PIN (optional, 4–6 digits)"
-        }
-      },
-      "create_link_custom": {
-        "title": "Custom validity window",
-        "description": "Select when the link becomes valid (optional) and when it expires.",
-        "data": {
-          "valid_from": "Valid from (optional, defaults to now)",
-          "valid_until": "Valid until"
-        }
-      },
-      "show_link": {
-        "title": "Share link ready",
-        "description": "Scan the QR code or copy this link for **{label}**:\n\n{qr_code}",
-        "data": {
-          "url": "Share URL"
-        }
-      },
-      "manage_links": {
-        "title": "Manage active links",
-        "description": "Select an active link and choose an action.",
-        "data": {
-          "link_id": "Active link",
-          "action": "Action"
-        }
-      },
-      "settings": {
         "title": "Integration settings",
         "data": {
-          "doors": "Door entities",
           "base_url": "Public base URL (optional)"
         }
       }
-    },
-    "error": {
-      "no_doors_selected": "Please select at least one door entity.",
-      "invalid_time_range": "End time must be after start time.",
-      "link_not_found": "Link not found.",
-      "pin_not_enabled": "This link does not have PIN protection enabled.",
-      "invalid_pin_format": "PIN must be 4 to 6 digits."
-    },
-    "abort": {
-      "done": "Done.",
-      "no_active_links": "There are currently no active links.",
-      "link_revoked": "The link has been revoked and all trusted devices were invalidated.",
-      "pin_reset": "PIN has been reset. The recipient can set a new PIN on next open."
+    }
+  },
+  "config_subentries": {
+    "link": {
+      "entry_type": "Share link",
+      "initiate_flow": {
+        "user": "Add share link",
+        "reconfigure": "Show QR / manage link"
+      },
+      "step": {
+        "user": {
+          "title": "Create new link",
+          "description": "Choose which doors to share and how long the link should remain valid.",
+          "data": {
+            "doors": "Doors",
+            "duration": "Duration",
+            "label": "Guest label (optional, e.g. DHL, Sarah)",
+            "note": "Guest note (optional, e.g. Push firmly — 3rd floor left)",
+            "pin_required": "Require PIN (leave PIN empty so recipient chooses one on first open)",
+            "pin": "Initial PIN (optional, 4–6 digits)"
+          }
+        },
+        "custom": {
+          "title": "Custom validity window",
+          "description": "Select when the link becomes valid (optional) and when it expires.",
+          "data": {
+            "valid_from": "Valid from (optional, defaults to now)",
+            "valid_until": "Valid until"
+          }
+        },
+        "show_link": {
+          "title": "Share link ready",
+          "description": "Scan the QR code or copy this link for **{label}**:\n\n{qr_code}",
+          "data": {
+            "url": "Share URL"
+          }
+        },
+        "reconfigure": {
+          "title": "Show QR / manage link",
+          "data": {
+            "doors": "Doors",
+            "label": "Guest label",
+            "note": "Guest note (optional, e.g. Push firmly — 3rd floor left)",
+            "valid_from": "Valid from (optional, defaults to now)",
+            "valid_until": "Valid until (leave empty for permanent)",
+            "pin_required": "Require PIN (leave PIN empty so recipient chooses one on first open)",
+            "pin": "Set / change PIN (optional, 4–6 digits)",
+            "reset_pin": "Reset PIN (clear PIN & trusted devices)"
+          }
+        }
+      },
+      "error": {
+        "no_doors_selected": "Please select at least one door entity.",
+        "invalid_time_range": "End time must be after start time.",
+        "invalid_pin_format": "PIN must be 4 to 6 digits."
+      },
+      "abort": {
+        "done": "Done.",
+        "entry_not_loaded": "DoorShare must be loaded before adding links.",
+        "link_not_found": "Link not found.",
+        "pin_reset": "PIN has been reset. The recipient can set a new PIN on next open."
+      }
     }
   },
   "entity": {
@@ -104,25 +105,6 @@
     "switch": {
       "enabled": {
         "name": "Enabled"
-      },
-      "pin_required": {
-        "name": "Require PIN"
-      },
-      "allow_door": {
-        "name": "Allow {door}"
-      }
-    },
-    "datetime": {
-      "valid_from": {
-        "name": "Valid from"
-      },
-      "valid_until": {
-        "name": "Valid until"
-      }
-    },
-    "text": {
-      "note": {
-        "name": "Guest note"
       }
     }
   },
@@ -135,13 +117,6 @@
         "weekend": "Weekend (until Sunday 23:59)",
         "permanent": "Permanent (until revoked)",
         "custom": "Custom date / time…"
-      }
-    },
-    "link_action": {
-      "options": {
-        "show": "Show / copy link",
-        "reset_pin": "Reset PIN",
-        "revoke": "Revoke link"
       }
     }
   },
@@ -156,7 +131,7 @@
         },
         "doors": {
           "name": "Doors",
-          "description": "Configured door entity IDs to allow (defaults to the first configured door)."
+          "description": "Door entity IDs to allow on this link (lock, button, cover, script, or switch)."
         },
         "duration_minutes": {
           "name": "Duration (minutes)",

@@ -48,14 +48,14 @@ Let people into your building or home **without** handing out spare keys, instal
 - **Self-service PIN + trusted devices**: Optional per-link 4–6 digit PIN chosen by the recipient on first open. Trusted devices get 1-tap unlocking via an `HttpOnly; SameSite=Strict` cookie (up to 10 devices per link), while forwarded links are blocked by the PIN.
 - **Zero-friction guest page**: Frameless mobile web page with automatic dark/light mode and browser language detection (`en`, `de`, `fr`, `es`, `nl`, `it`).
 - **Rich messenger link previews**: Built-in Open Graph metadata & preview card so links look clean and trustworthy in WhatsApp, iMessage, Signal, and Telegram—without leaking guest names or doors.
-- **Native Home Assistant integration**: Manage links and QR codes in **Configure**, control active links via auto-cleaned HA devices (`Status`, `Last used`, `Uses`, `Enabled`, per-door switches, `Require PIN`, `Valid from`, `Valid until`, `Guest note`), and trigger automations via native HA events.
+- **Native Home Assistant integration**: Manage links as native HA subentries (**+ Add share link**, **⚙️** to edit all settings & view QR/URL, **⋮ → Delete** to revoke), monitor active links via clean 4-entity HA devices (`Status`, `Last used`, `Uses`, `Enabled`), and trigger automations via native HA events.
 - **Admin-only services**: `doorshare.create_link` (returns `{ id, url, valid_from, valid_until, ... }`), `doorshare.list_links` (secret-free lookup for automations), `doorshare.revoke_link`, and `doorshare.reset_pin` for automations, scripts, Apple Shortcuts, n8n, and Node-RED.
 
 ## Prerequisites
 
 - **Remote HTTPS access to Home Assistant** *(required for guests outside your Wi-Fi)*: DoorShare serves the guest page directly from your Home Assistant instance, so it must be reachable over HTTPS—for example via **Home Assistant Cloud (Nabu Casa)**, a **Cloudflare Tunnel**, or your own **reverse proxy + domain** (Caddy, Nginx, Traefik, etc.).
 - **At least one door entity in Home Assistant**: Any `lock`, `button`, `cover`, `switch`, or `script` entity controlling your building buzzer, smart lock, garage door, or gate.
-- **Home Assistant 2024.10+** (and **HACS** for easy installation and updates).
+- **Home Assistant 2025.3+** (and **HACS** for easy installation and updates).
 - **2FA (MFA) enabled** on your Home Assistant user accounts *(strongly recommended whenever exposing HA remotely)*.
 
 ## Installation (HACS)
@@ -74,8 +74,8 @@ Or add it manually:
 ## Setup
 
 1. Go to **Settings → Devices & Services → Add Integration → DoorShare**.
-2. Select the door entities you want to share (`lock`, `button`, `cover`, `switch`, or `script`).
-3. Leave **Public base URL** empty to auto-detect your Home Assistant external URL (e.g., Nabu Casa `https://<id>.ui.nabu.casa`), or set a custom base URL if desired.
+2. Leave **Public base URL** empty to auto-detect your Home Assistant external URL (e.g., Nabu Casa `https://<id>.ui.nabu.casa`), or set a custom base URL if desired, and click **Submit**.
+3. Click **+ Add share link** and pick the door entities (`lock`, `button`, `cover`, `switch`, or `script`) directly on each link.
 
 <p align="center">
   <img src="assets/screenshots/ha-settings.png" alt="DoorShare integration settings in Home Assistant" width="660" />
@@ -91,12 +91,12 @@ Or add it manually:
 ## Walkthrough
 
 ### 1. Create & Share a Link in Home Assistant
-Open **Settings → Devices & Services → DoorShare → Configure → Create new link**. Pick the door(s), duration, optional guest label, and optional self-service PIN. DoorShare immediately generates a unique link and a scannable **QR code**.
+Open **Settings → Devices & Services → DoorShare** and click **+ Add share link**. Pick the door(s), duration, optional guest label, optional guest note, and optional PIN. DoorShare immediately generates a unique link and a scannable **QR code**.
 
 | **Create a New Link** | **Share Link or Scan QR Code** | **Rich Messenger Preview** |
 | :---: | :---: | :---: |
 | <img src="assets/screenshots/ha-create-link.png" alt="Create new DoorShare link" width="320" /> | <img src="assets/screenshots/ha-qr-code.png" alt="Share link ready with QR code" width="320" /> | <img src="assets/screenshots/messenger-preview.png" alt="DoorShare rich link preview in messenger" width="230" /> |
-| Choose allowed doors, duration, optional label, and optional PIN. | Copy the generated link or scan the QR code in person. | Links render a branded, privacy-safe preview in WhatsApp, iMessage, Signal, and Telegram. |
+| Choose allowed doors, duration, optional label, note, and optional PIN. | Copy the generated link or scan the QR code in person. | Links render a branded, privacy-safe preview in WhatsApp, iMessage, Signal, and Telegram. |
 
 ### 2. What Your Guest Sees When Opening the Link
 Opening that link in any mobile browser goes straight to a clean, frameless door opener scoped strictly to the doors you selected—no app, no login, and **no PIN required by default**. It adapts automatically to light/dark mode and browser language (`en`, `de`, `fr`, `es`, `nl`, `it`).
@@ -109,13 +109,13 @@ If you want extra protection (for example on permanent neighbour links), you can
 | Default experience: 1-tap door buttons with no login or PIN required. | Automatically follows the guest's OS light/dark theme and browser language (`en`/`de`/`fr`/`es`/`nl`/`it`). | Optional per-link PIN: on first open, the recipient sets their own 4–6 digit PIN. | Forwarded links or new devices must enter the PIN before any doors are shown. |
 
 ### 3. Manage, Pause, or Revoke Links Anytime
-- **Quick adjustments on the Link's Device page**: Every active link gets a native HA device with live **Sensors** (`Status`, `Last used`, `Uses`), reversible **Configuration** controls (`Enabled` to temporarily pause a link, per-door `Allow …` switches, `Require PIN`, `Valid from`, `Valid until`, `Guest note`), and its own **Activity / Logbook** feed.
-- **Re-share, reset PIN, or revoke**: Open **Configure → Manage active links** to show the QR/URL again, reset a forgotten PIN, or permanently revoke a link (expired and revoked links automatically clean up their HA entities).
+- **Native subentries on the DoorShare page**: Every active link appears as its own **Share link** subentry row right under DoorShare — click **⚙️** to edit doors, label, note, validity window, or PIN settings (then view its QR/URL), or **⋮ → Delete** to permanently revoke it (expired links automatically clean up their subentry and entities).
+- **Clean 4-entity Link Device page**: Every active link gets a native HA device with live **Sensors** (`Status` — with read-only `valid_from`, `valid_until`, `pin_state`, `doors`, and `link_id` attributes for automations — plus `Last used` and `Uses`), an **`Enabled`** switch (pause/resume anytime or from automations), and its own **Activity / Logbook** feed.
 
-| **Native Link Device Page** | **Manage Active Links** |
+| **Native Link Device Page** | **DoorShare Integration & Link Subentries** |
 | :---: | :---: |
-| <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="420" /> | <img src="assets/screenshots/ha-manage-links.png" alt="Manage active DoorShare links" width="420" /> |
-| Live sensors, Activity logbook, and reversible configuration (`Enabled`, per-door access, `Require PIN`, `Valid from`/`Valid until`, `Guest note`). | Re-show a link's QR/URL, reset a forgotten PIN, or permanently revoke a link. |
+| <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="420" /> | <img src="assets/screenshots/ha-manage-links.png" alt="DoorShare integration page with native link subentries" width="420" /> |
+| Live sensors (`Status`, `Last used`, `Uses`), Activity logbook, and the `Enabled` switch to pause/resume anytime. | Click **+ Add share link** to create a link, **⚙️** to edit settings & show QR/URL, or **⋮ → Delete** to revoke. |
 
 ## Automations & Blueprints
 
@@ -173,7 +173,7 @@ See [SECURITY.md](SECURITY.md) for the full security model and private vulnerabi
 
 - **Guest link shows "Connection Error" or doesn't load on mobile data**: Verify your Home Assistant instance is reachable remotely over HTTPS (Nabu Casa, Cloudflare Tunnel, or reverse proxy) and that **Public base URL** (if set manually in *Configure → Integration settings*) matches that URL.
 - **Guest sees "Link Unavailable"**: The link is either expired, disabled via its `Enabled` switch, or revoked. Check the link's **Activity / Logbook** or Home Assistant's global Logbook for `Blocked attempt on …`.
-- **Recipient forgot their PIN**: Open **Configure → Manage active links**, pick the link, and select **Reset PIN** (they can choose a new PIN on next open).
+- **Recipient forgot their PIN**: On the **DoorShare** integration page, click **⚙️** on the link's subentry row and enable **Reset PIN** (they can choose a new PIN on next open).
 - **Reporting a bug**: Go to **Settings → Devices & Services → DoorShare → ⋮ → Download diagnostics** to attach a secret-free diagnostics snapshot (tokens, PIN hashes, and cookies are never included).
 
 ## Removal

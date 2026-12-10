@@ -10,7 +10,8 @@ create_link:
         text:
     doors:
       name: Doors
-      description: Configured door entity IDs to allow (defaults to the first configured door).
+      description: Door entity IDs to allow on this link (`lock`, `button`, `cover`, `script`, or `switch`).
+      required: true
       selector:
         entity:
           domain:

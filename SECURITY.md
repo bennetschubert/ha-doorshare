@@ -8,15 +8,15 @@ Only the latest minor release of DoorShare receives security fixes.
 
 | Version | Supported |
 | ------- | --------- |
-| `0.5.x` | Yes       |
-| `< 0.5` | No        |
+| `0.6.x` | Yes       |
+| `< 0.6` | No        |
 
 ## Security Model
 
 DoorShare exposes two unauthenticated HTTP endpoints on your Home Assistant instance (`GET /doorshare` and `POST /api/doorshare`, plus the static Open Graph image `GET /doorshare/preview.png`) and applies defense-in-depth at every layer:
 
 - **Tokens stay out of HTTP `GET` logs**: Link tokens are 192-bit random secrets placed in the URL fragment (`#<token>`). Browsers do not send fragments in `GET` requests or `Referer` headers; the guest page reads `#<token>` in JavaScript and sends it only inside the TLS-encrypted `POST /api/doorshare` body.
-- **Strict per-door scoping**: Every unlock request is validated against both the link's allowed door list *and* the currently configured DoorShare doors. Guests cannot trigger arbitrary Home Assistant entities or services.
+- **Strict per-door scoping**: Every unlock request is validated against the link's allowed door list *and* restricted strictly to supported door domains (`lock`, `button`, `cover`, `script`, `switch`). Guests cannot trigger arbitrary Home Assistant entities or services.
 - **No secret leakage in HA state or diagnostics**: Raw link tokens, PIN hashes, and device cookie hashes are never exposed in Home Assistant entity state attributes, events, logs, or downloadable diagnostics (`diagnostics.py`).
 - **PIN & trusted device cryptography**:
   - Optional 4–6 digit PINs are hashed with per-link salted `scrypt` (executed in Home Assistant's thread pool so the event loop is never blocked).
