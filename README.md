@@ -162,6 +162,11 @@ default_pin_required: true
 allow_revoke: false
 ```
 
+| **1. Quick Building Access (Courier)** | **2. Guest Keys (Housemate / Tablet)** |
+| :---: | :---: |
+| <img src="assets/screenshots/ha-card-courier.png" alt="Compact Courier DoorShare Card" width="360" /> | <img src="assets/screenshots/ha-card-housemate.png" alt="Housemate DoorShare Card" width="360" /> |
+| `create_only`, 1 door, no note/PIN clutter. | `Today` default, PIN pre-checked, Delete button hidden. |
+
 ### Allowing Non-Admin Housemates (Optional)
 
 By default, **only Home Assistant administrators** can create or manage DoorShare links. If you want housemates or family members without admin rights to share specific doors from a dashboard:

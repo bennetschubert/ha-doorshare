@@ -371,6 +371,43 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         card_box.screenshot(path=str(OUT_DIR / "ha-card.png"))
         print("Saved", OUT_DIR / "ha-card.png")
 
+        # 5b. Example 1: Compact Courier / Quick-Share Card
+        page.evaluate("""async () => {
+            const card = document.querySelector("#doorshare-shot-wrap doorshare-card");
+            card.setConfig({
+                title: "Quick Building Access",
+                doors: ["button.building_entrance"],
+                display: "create_only",
+                default_duration: "15m",
+                show_note: false,
+                show_pin: false,
+            });
+            card._shareBox = null;
+            card._render();
+            await new Promise(r => setTimeout(r, 300));
+        }""")
+        card_box.screenshot(path=str(OUT_DIR / "ha-card-courier.png"))
+        print("Saved", OUT_DIR / "ha-card-courier.png")
+
+        # 5c. Example 2: Housemate / Shared Tablet Card
+        page.evaluate("""async () => {
+            const card = document.querySelector("#doorshare-shot-wrap doorshare-card");
+            card.setConfig({
+                title: "Guest Keys",
+                doors: ["button.building_entrance", "lock.flat_door"],
+                display: "both",
+                default_duration: "today",
+                default_pin_required: true,
+                allow_revoke: false,
+                show_all_links: true,
+            });
+            card._shareBox = null;
+            card._render();
+            await new Promise(r => setTimeout(r, 300));
+        }""")
+        card_box.screenshot(path=str(OUT_DIR / "ha-card-housemate.png"))
+        print("Saved", OUT_DIR / "ha-card-housemate.png")
+
         browser.close()
 
 

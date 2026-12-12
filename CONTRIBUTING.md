@@ -60,7 +60,7 @@ With the local dev container running (`docker compose -f dev/docker-compose.yml 
 .venv/bin/python dev/capture_screenshots.py
 ```
 
-This regenerates the guest mobile screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`, `guest-pin-entry.png`, `messenger-preview.png`) and the Home Assistant UI screenshots (`ha-settings.png`, `ha-create-link.png`, `ha-manage-links.png`, `ha-qr-code.png`, `ha-device.png`, `ha-card.png`). Pass `--guest-only` to regenerate only the offline guest & messenger screenshots.
+This regenerates the guest mobile screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`, `guest-pin-entry.png`, `messenger-preview.png`) and the Home Assistant UI screenshots (`ha-settings.png`, `ha-create-link.png`, `ha-manage-links.png`, `ha-qr-code.png`, `ha-device.png`, `ha-card.png`, `ha-card-courier.png`, `ha-card-housemate.png`). Pass `--guest-only` to regenerate only the offline guest & messenger screenshots.
 
 To regenerate the animated demo (`assets/demo.gif` for `README.md` and `assets/demo.mp4` for social/forum posts — runs offline using Playwright + `ffmpeg`):
 
