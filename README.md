@@ -49,6 +49,8 @@ Let people into your building or home **without** handing out spare keys, instal
 - **Zero-friction guest page**: Frameless mobile web page with automatic dark/light mode and browser language detection (`en`, `de`, `fr`, `es`, `nl`, `it`).
 - **Rich messenger link previews**: Built-in Open Graph metadata & preview card so links look clean and trustworthy in WhatsApp, iMessage, Signal, and Telegram—without leaking guest names or doors.
 - **Native Home Assistant integration**: Manage links as native HA subentries (**+ Add share link**, **⚙️** to edit all settings & view QR/URL, **⋮ → Delete** to revoke), monitor active links via clean 4-entity HA devices (`Status`, `Last used`, `Uses`, `Enabled`), and trigger automations via native HA events.
+- **Built-in Dashboard Card (`custom:doorshare-card`)**: Auto-registered Lovelace card with visual editor, door filtering, 1-tap OS Share Sheet / Copy Link / QR code, active links list with PIN-status warnings, and 6-language support.
+- **Opt-in non-admin housemate access**: Safely delegate link sharing to non-admin household members on dashboards using an explicit fail-closed door allowlist + Home Assistant `control` permission checks.
 - **Admin-only services**: `doorshare.create_link` (returns `{ id, url, valid_from, valid_until, ... }`), `doorshare.list_links` (secret-free lookup for automations), `doorshare.revoke_link`, and `doorshare.reset_pin` for automations, scripts, Apple Shortcuts, n8n, and Node-RED.
 
 ## Prerequisites
@@ -116,6 +118,64 @@ If you want extra protection (for example on permanent neighbour links), you can
 | :---: | :---: |
 | <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="420" /> | <img src="assets/screenshots/ha-manage-links.png" alt="DoorShare integration page with native link subentries" width="420" /> |
 | Live sensors (`Status`, `Last used`, `Uses`), Activity logbook, and the `Enabled` switch to pause/resume anytime. | Click **+ Add share link** to create a link, **⚙️** to edit settings & show QR/URL, or **⋮ → Delete** to revoke. |
+
+## Dashboard Card (`custom:doorshare-card`)
+
+DoorShare automatically registers a native, responsive **Dashboard Card** (no manual Lovelace resource setup required). To add it, open any dashboard → **Edit Dashboard (✎)** → **+ Add Card** → search for **DoorShare**.
+
+It is designed for everyday speed:
+
+- **1-tap sharing from your home screen**: Create a link right next to your doorbell/lock tiles and immediately tap **Share…** (opens the native iOS/Android Share Sheet for WhatsApp, Signal, iMessage, AirDrop), **Copy Link**, or scan the **QR code**.
+- **Scope each card to what matters**: Filter a card to just your 1–2 most used doors instead of cluttering the dashboard with every entity in Home Assistant.
+- **See unprotected links at a glance**: The active links list highlights links without a PIN with an amber **`No PIN`** warning badge, and lets you **Share**, **Pause/Enable**, or **Delete** links directly.
+- **Fully configurable in the Visual Editor**:
+  - **Shared options**: `title`, `doors` (optional entity filter), `Visible sections` (`New link form & active links`, `New link form only`, or `Active links only`).
+  - **New Link Form**: `default_duration` (`15m`, `1h`, `today`, `weekend`, `permanent`, `custom`), `show_note`, `show_pin`, `default_pin_required`.
+  - **Active Links**: `show_all_links` (ignore card door filter), `allow_toggle`, `allow_revoke`.
+
+<p align="center">
+  <img src="assets/screenshots/ha-card.png" alt="DoorShare Dashboard Card in Home Assistant" width="380" />
+</p>
+
+### Card YAML Examples
+
+**1. Compact Courier / Quick-Share Card (Building Entrance only, PIN hidden)**
+```yaml
+type: custom:doorshare-card
+title: Quick Building Access
+doors:
+  - button.building_entrance
+display: create_only
+default_duration: 15m
+show_note: false
+show_pin: false
+```
+
+**2. Housemate / Shared Tablet Card (Requires PIN by default, cannot delete links)**
+```yaml
+type: custom:doorshare-card
+title: Guest Keys
+doors:
+  - button.building_entrance
+  - lock.flat_door
+display: both
+default_duration: today
+default_pin_required: true
+allow_revoke: false
+```
+
+| **1. Quick Building Access (Courier)** | **2. Guest Keys (Housemate / Tablet)** |
+| :---: | :---: |
+| <img src="assets/screenshots/ha-card-courier.png" alt="Compact Courier DoorShare Card" width="360" /> | <img src="assets/screenshots/ha-card-housemate.png" alt="Housemate DoorShare Card" width="360" /> |
+| `create_only`, 1 door, no note/PIN clutter. | `Today` default, PIN pre-checked, Delete button hidden. |
+
+### Allowing Non-Admin Housemates (Optional)
+
+By default, **only Home Assistant administrators** can create or manage DoorShare links. If you want housemates or family members without admin rights to share specific doors from a dashboard:
+
+1. Open **Settings → Devices & Services → DoorShare → Configure (⚙️)**.
+2. Enable **Allow non-admin Home Assistant users to manage links on dashboards**.
+3. Under **Doors allowed for non-admin users**, select the exact door entities they are allowed to share *(fail-closed: if left empty, non-admin users cannot share any doors)*.
 
 ## Automations & Blueprints
 

@@ -8,6 +8,10 @@ STORAGE_VERSION = 1
 
 CONF_DOORS = "doors"
 CONF_BASE_URL = "base_url"
+CONF_ALLOW_NON_ADMIN = "allow_non_admin"
+CONF_NON_ADMIN_DOORS = "non_admin_doors"
+
+CARD_JS_URL = "/doorshare/doorshare-card.js"
 
 ALLOWED_DOOR_DOMAINS = ("lock", "button", "cover", "script", "switch")
 

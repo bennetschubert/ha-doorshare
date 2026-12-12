@@ -17,10 +17,20 @@ from custom_components.doorshare import (
     async_trigger_door,
     serialize_link_summary,
 )
-from custom_components.doorshare.const import CONF_BASE_URL, CONF_DOORS
+from custom_components.doorshare.const import (
+    CONF_ALLOW_NON_ADMIN,
+    CONF_BASE_URL,
+    CONF_DOORS,
+    CONF_NON_ADMIN_DOORS,
+)
 from custom_components.doorshare.diagnostics import build_diagnostics_data
 from custom_components.doorshare.links import IpRateLimiter, LinkRegistry, ShareLink
 from custom_components.doorshare.views import process_guest_api
+from custom_components.doorshare.websocket import (
+    _allowed_doors_for_user,
+    _user_can_access_link,
+    _user_can_manage,
+)
 
 
 @dataclass
@@ -189,6 +199,7 @@ def test_translations_match_english_and_guest_page() -> None:
     trans_dir = root / "translations"
     en_flat = _flatten_keys(json.loads((trans_dir / "en.json").read_text("utf-8")))
     guest_html = (root / "www" / "guest.html").read_text("utf-8")
+    card_js = (root / "www" / "doorshare-card.js").read_text("utf-8")
     placeholder_re = re.compile(r"\{(\w+)\}")
 
     lang_files = sorted(trans_dir.glob("*.json"))
@@ -203,6 +214,7 @@ def test_translations_match_english_and_guest_page() -> None:
                 placeholder_re.findall(en_val)
             ), f"Placeholder mismatch in {path.name}:{key}"
         assert f"\n        {lang}: {{" in guest_html, f"Missing {lang} in guest.html"
+        assert f"\n  {lang}: {{" in card_js, f"Missing {lang} in doorshare-card.js"
 
 
 def test_serialize_link_summary_is_secret_free_and_accurate() -> None:
@@ -228,3 +240,61 @@ def test_serialize_link_summary_is_secret_free_and_accurate() -> None:
     assert link.token not in serialized
     assert cookie not in serialized
     assert link.pin_hash is not None and link.pin_hash not in serialized
+
+
+@dataclass
+class _FakePerms:
+    allowed_control: set[str]
+
+    def check_entity(self, entity_id: str, key: str) -> bool:
+        return key == "control" and entity_id in self.allowed_control
+
+
+@dataclass
+class _FakeUser:
+    is_admin: bool
+    permissions: _FakePerms
+
+
+@dataclass
+class _FakeEntry:
+    data: dict[str, Any]
+    options: dict[str, Any] = field(default_factory=dict)
+
+
+def test_non_admin_authorization_is_fail_closed_and_enforces_ha_permissions() -> None:
+    admin = _FakeUser(is_admin=True, permissions=_FakePerms(set()))
+    housemate = _FakeUser(
+        is_admin=False,
+        permissions=_FakePerms({"switch.building", "cover.garage"}),
+    )
+
+    # Disabled by default -> non-admin denied
+    entry_disabled: Any = _FakeEntry(data={CONF_ALLOW_NON_ADMIN: False})
+    assert _user_can_manage(entry_disabled, housemate) is False
+    assert _user_can_manage(entry_disabled, admin) is True
+
+    # Enabled with empty allowlist -> fail-closed (no doors allowed for non-admin)
+    entry_empty: Any = _FakeEntry(data={CONF_ALLOW_NON_ADMIN: True, CONF_NON_ADMIN_DOORS: []})
+    assert _allowed_doors_for_user(entry_empty, housemate) == []
+    assert _user_can_access_link(entry_empty, housemate, ["switch.building"]) is False
+
+    # Allowlist has switch.building + lock.flat, but housemate only has HA control on switch.building
+    entry_scoped: Any = _FakeEntry(
+        data={
+            CONF_ALLOW_NON_ADMIN: True,
+            CONF_NON_ADMIN_DOORS: ["switch.building", "lock.flat"],
+        }
+    )
+    assert _allowed_doors_for_user(entry_scoped, housemate) == ["switch.building"]
+    assert _user_can_access_link(entry_scoped, housemate, ["switch.building"]) is True
+    assert _user_can_access_link(entry_scoped, housemate, ["lock.flat"]) is False
+    assert _user_can_access_link(entry_scoped, housemate, ["cover.garage"]) is False
+    assert (
+        _user_can_access_link(entry_scoped, housemate, ["switch.building", "lock.flat"])
+        is False
+    )
+
+    # Admin retains full access
+    assert _allowed_doors_for_user(entry_scoped, admin) is None
+    assert _user_can_access_link(entry_scoped, admin, ["lock.flat", "cover.garage"]) is True

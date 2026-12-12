@@ -5,7 +5,9 @@
         "title": "Set up DoorShare",
         "description": "Optionally set a custom public base URL, or leave it empty to auto-detect your Home Assistant external URL. You pick doors directly when adding each share link.",
         "data": {
-          "base_url": "Public base URL (optional, defaults to Home Assistant external URL)"
+          "base_url": "Public base URL (optional, defaults to Home Assistant external URL)",
+          "allow_non_admin": "Allow non-admin Home Assistant users to manage links on dashboards",
+          "non_admin_doors": "Doors allowed for non-admin users (required if non-admin access is enabled)"
         }
       }
     },
@@ -18,7 +20,9 @@
       "init": {
         "title": "Integration settings",
         "data": {
-          "base_url": "Public base URL (optional)"
+          "base_url": "Public base URL (optional)",
+          "allow_non_admin": "Allow non-admin Home Assistant users to manage links on dashboards",
+          "non_admin_doors": "Doors allowed for non-admin users (required if non-admin access is enabled)"
         }
       }
     }
@@ -75,7 +79,8 @@
       "error": {
         "no_doors_selected": "Please select at least one door entity.",
         "invalid_time_range": "End time must be after start time.",
-        "invalid_pin_format": "PIN must be 4 to 6 digits."
+        "invalid_pin_format": "PIN must be 4 to 6 digits.",
+        "duplicate_label": "An active link with this label already exists."
       },
       "abort": {
         "done": "Done.",

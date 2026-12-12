@@ -290,62 +290,41 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         page.screenshot(path=str(OUT_DIR / "ha-create-link.png"))
         print("Saved", OUT_DIR / "ha-create-link.png")
 
-        # If no link subentry exists yet, select a door & submit to create "Sarah"
+        # If no link subentry exists yet, create one cleanly via doorshare/create
         has_link = page.locator('a[href*="/config/devices/device/"]').count() > 0
         if not has_link:
-            entity_picker = page.get_by_label("Select an entity", exact=False).or_(
-                page.get_by_label("Entität auswählen", exact=False)
-            )
-            if entity_picker.count() > 0:
-                entity_picker.first.click()
-                page.wait_for_timeout(400)
-                page.keyboard.type("Building Entrance")
-                page.wait_for_timeout(500)
-                page.keyboard.press("ArrowDown")
-                page.keyboard.press("Enter")
-                page.wait_for_timeout(400)
-            label_input = page.get_by_label("Guest label", exact=False).or_(
-                page.get_by_label("Bezeichnung", exact=False)
-            )
-            if label_input.count() > 0:
-                label_input.first.fill("Sarah")
-            note_input = page.get_by_label("Guest note", exact=False).or_(
-                page.get_by_label("Hinweis", exact=False)
-            )
-            if note_input.count() > 0:
-                note_input.first.fill("Push firmly — 3rd floor left")
-            page.get_by_role("button", name="Submit").or_(
-                page.get_by_role("button", name="Absenden")
-            ).first.click()
-            page.wait_for_timeout(900)
-            page.screenshot(path=str(OUT_DIR / "ha-qr-code.png"))
-            print("Saved", OUT_DIR / "ha-qr-code.png")
-            page.get_by_role("button", name="Submit").or_(
-                page.get_by_role("button", name="Absenden")
-            ).first.click()
-            page.wait_for_timeout(1200)
-            finish_btn = page.get_by_role("button", name="Finish").or_(
-                page.get_by_role("button", name="Fertig")
-            )
-            if finish_btn.count() > 0:
-                finish_btn.first.click()
-                page.wait_for_timeout(800)
+            _close_dialog(page)
+            page.evaluate("""async () => {
+                const ha = document.querySelector("home-assistant");
+                await ha.hass.callWS({
+                    type: "doorshare/create",
+                    label: "Sarah",
+                    doors: ["button.building_entrance", "lock.flat_door"],
+                    duration: "1h",
+                    pin_required: true,
+                    note: "Push firmly when it buzzes — 3rd floor left",
+                });
+            }""")
+            page.wait_for_timeout(1500)
+            page.reload(wait_until="networkidle")
+            page.wait_for_timeout(1000)
         else:
             _close_dialog(page)
-            reconf_btn = (
-                page.get_by_role("button", name="Show QR / manage link")
-                .or_(page.get_by_role("button", name="QR-Code / Link verwalten"))
-                .or_(config_btns.nth(1))
-            )
-            reconf_btn.first.click()
-            page.wait_for_timeout(700)
-            page.get_by_role("button", name="Submit").or_(
-                page.get_by_role("button", name="Absenden")
-            ).first.click()
-            page.wait_for_timeout(800)
-            page.screenshot(path=str(OUT_DIR / "ha-qr-code.png"))
-            print("Saved", OUT_DIR / "ha-qr-code.png")
-            _close_dialog(page)
+
+        reconf_btn = (
+            page.get_by_role("button", name="Show QR / manage link")
+            .or_(page.get_by_role("button", name="QR-Code / Link verwalten"))
+            .or_(config_btns.nth(1))
+        )
+        reconf_btn.first.click()
+        page.wait_for_timeout(700)
+        page.get_by_role("button", name="Submit").or_(
+            page.get_by_role("button", name="Absenden")
+        ).first.click()
+        page.wait_for_timeout(800)
+        page.screenshot(path=str(OUT_DIR / "ha-qr-code.png"))
+        print("Saved", OUT_DIR / "ha-qr-code.png")
+        _close_dialog(page)
 
         # 3. Integration overview with native link subentry & "+ Add share link"
         page.screenshot(path=str(OUT_DIR / "ha-manage-links.png"))
@@ -361,6 +340,73 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         page.wait_for_timeout(1500)
         page.screenshot(path=str(OUT_DIR / "ha-device.png"))
         print("Saved", OUT_DIR / "ha-device.png")
+
+        # 5. Dashboard card screenshot (mounted cleanly with real HA theme & hass)
+        page.goto(f"{HA_URL}/lovelace/0", wait_until="networkidle")
+        page.wait_for_timeout(1200)
+        page.evaluate("""async () => {
+            const ha = document.querySelector("home-assistant");
+            const wrap = document.createElement("div");
+            wrap.id = "doorshare-shot-wrap";
+            wrap.style.cssText =
+                "position:fixed;inset:0;z-index:9999;background:#111111;" +
+                "display:flex;align-items:center;justify-content:center;padding:24px;";
+            const card = document.createElement("doorshare-card");
+            card.style.cssText = "width:460px;max-width:100%;height:auto;";
+            card.setConfig({
+                title: "DoorShare",
+                doors: ["button.building_entrance", "lock.flat_door"],
+                display: "both",
+                show_all_links: true,
+            });
+            card.hass = ha.hass;
+            wrap.appendChild(card);
+            document.body.appendChild(wrap);
+            await new Promise(r => setTimeout(r, 700));
+            const shareBtn = card.shadowRoot.querySelector("[data-share]");
+            if (shareBtn) shareBtn.click();
+            await new Promise(r => setTimeout(r, 500));
+        }""")
+        card_box = page.locator("#doorshare-shot-wrap doorshare-card")
+        card_box.screenshot(path=str(OUT_DIR / "ha-card.png"))
+        print("Saved", OUT_DIR / "ha-card.png")
+
+        # 5b. Example 1: Compact Courier / Quick-Share Card
+        page.evaluate("""async () => {
+            const card = document.querySelector("#doorshare-shot-wrap doorshare-card");
+            card.setConfig({
+                title: "Quick Building Access",
+                doors: ["button.building_entrance"],
+                display: "create_only",
+                default_duration: "15m",
+                show_note: false,
+                show_pin: false,
+            });
+            card._shareBox = null;
+            card._render();
+            await new Promise(r => setTimeout(r, 300));
+        }""")
+        card_box.screenshot(path=str(OUT_DIR / "ha-card-courier.png"))
+        print("Saved", OUT_DIR / "ha-card-courier.png")
+
+        # 5c. Example 2: Housemate / Shared Tablet Card
+        page.evaluate("""async () => {
+            const card = document.querySelector("#doorshare-shot-wrap doorshare-card");
+            card.setConfig({
+                title: "Guest Keys",
+                doors: ["button.building_entrance", "lock.flat_door"],
+                display: "both",
+                default_duration: "today",
+                default_pin_required: true,
+                allow_revoke: false,
+                show_all_links: true,
+            });
+            card._shareBox = null;
+            card._render();
+            await new Promise(r => setTimeout(r, 300));
+        }""")
+        card_box.screenshot(path=str(OUT_DIR / "ha-card-housemate.png"))
+        print("Saved", OUT_DIR / "ha-card-housemate.png")
 
         browser.close()
 
