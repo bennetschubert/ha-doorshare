@@ -121,7 +121,9 @@ If you want extra protection (for example on permanent neighbour links), you can
 
 ## Dashboard Card (`custom:doorshare-card`)
 
-DoorShare automatically registers a native, responsive **Dashboard Card** (no manual Lovelace resource setup required). It is designed for everyday speed:
+DoorShare automatically registers a native, responsive **Dashboard Card** (no manual Lovelace resource setup required). To add it, open any dashboard → **Edit Dashboard (✎)** → **+ Add Card** → search for **DoorShare**.
+
+It is designed for everyday speed:
 
 - **1-tap sharing from your home screen**: Create a link right next to your doorbell/lock tiles and immediately tap **Share…** (opens the native iOS/Android Share Sheet for WhatsApp, Signal, iMessage, AirDrop), **Copy Link**, or scan the **QR code**.
 - **Scope each card to what matters**: Filter a card to just your 1–2 most used doors instead of cluttering the dashboard with every entity in Home Assistant.
@@ -174,9 +176,6 @@ By default, **only Home Assistant administrators** can create or manage DoorShar
 1. Open **Settings → Devices & Services → DoorShare → Configure (⚙️)**.
 2. Enable **Allow non-admin Home Assistant users to manage links on dashboards**.
 3. Under **Doors allowed for non-admin users**, select the exact door entities they are allowed to share *(fail-closed: if left empty, non-admin users cannot share any doors)*.
-
-> [!IMPORTANT]
-> Non-admin users can only create, view, pause, or delete links when **every** door on that link is both in **Doors allowed for non-admin users** *and* permitted by their Home Assistant `control` entity permissions. Links containing admin-only doors (such as a garage or office) remain completely hidden and inaccessible.
 
 ## Automations & Blueprints
 
