@@ -299,6 +299,17 @@ class LinkRegistry:
         for link_id in expired_ids:
             del self._links[link_id]
 
+    def _has_active_label(
+        self, label: str, *, now: datetime, exclude_id: str | None = None
+    ) -> bool:
+        target = label.casefold()
+        return any(
+            item.id != exclude_id
+            and not item.is_expired(now)
+            and item.label.casefold() == target
+            for item in self._links.values()
+        )
+
     # --- Owner operations ---
 
     def create_link(
@@ -332,6 +343,8 @@ class LinkRegistry:
             pin_hash = _hash_pin(clean_pin)
 
         clean_label = label.strip() or "Guest"
+        if self._has_active_label(clean_label, now=now):
+            raise ValueError("A link with this label already exists")
         clean_note = note.strip()[:200] if isinstance(note, str) else ""
         link = ShareLink(
             id=secrets.token_hex(8),
@@ -447,7 +460,10 @@ class LinkRegistry:
         link = self._links.get(link_id)
         if link is None:
             return False
-        link.label = label.strip() or "Guest"
+        clean_label = label.strip() or "Guest"
+        if self._has_active_label(clean_label, now=self._now(), exclude_id=link.id):
+            raise ValueError("A link with this label already exists")
+        link.label = clean_label
         return True
 
     def update_link(
@@ -469,6 +485,9 @@ class LinkRegistry:
         clean_doors = list(dict.fromkeys(d.strip() for d in doors if d.strip()))
         if not clean_doors:
             raise ValueError("At least one door entity must be selected")
+        clean_label = label.strip() or "Guest"
+        if self._has_active_label(clean_label, now=self._now(), exclude_id=link.id):
+            raise ValueError("A link with this label already exists")
         start = _ensure_utc(valid_from)
         end = _ensure_utc(valid_until) if valid_until is not None else None
         if end is not None and end <= start:
@@ -481,7 +500,7 @@ class LinkRegistry:
             pin_required = True
 
         link.doors = clean_doors
-        link.label = label.strip() or "Guest"
+        link.label = clean_label
         link.note = note.strip()[:200] if isinstance(note, str) else ""
         link.valid_from = start
         link.valid_until = end

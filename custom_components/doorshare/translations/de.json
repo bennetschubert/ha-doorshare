@@ -5,7 +5,9 @@
         "title": "DoorShare einrichten",
         "description": "Optional kannst du eine eigene öffentliche Basis-URL angeben – leer lassen nutzt automatisch die externe Home-Assistant-URL. Türen wählst du direkt beim Erstellen jedes Links aus.",
         "data": {
-          "base_url": "Öffentliche Basis-URL (optional, Standard: externe Home-Assistant-URL)"
+          "base_url": "Öffentliche Basis-URL (optional, Standard: externe Home-Assistant-URL)",
+          "allow_non_admin": "Nicht-Admin-Nutzern erlauben, Links über Dashboards zu verwalten",
+          "non_admin_doors": "Erlaubte Türen für Nicht-Admins (erforderlich, wenn Nicht-Admin-Zugriff aktiv ist)"
         }
       }
     },
@@ -18,7 +20,9 @@
       "init": {
         "title": "Integrationseinstellungen",
         "data": {
-          "base_url": "Öffentliche Basis-URL (optional)"
+          "base_url": "Öffentliche Basis-URL (optional)",
+          "allow_non_admin": "Nicht-Admin-Nutzern erlauben, Links über Dashboards zu verwalten",
+          "non_admin_doors": "Erlaubte Türen für Nicht-Admins (erforderlich, wenn Nicht-Admin-Zugriff aktiv ist)"
         }
       }
     }
@@ -75,7 +79,8 @@
       "error": {
         "no_doors_selected": "Bitte wähle mindestens eine Tür-Entität aus.",
         "invalid_time_range": "Das Enddatum muss nach dem Startdatum liegen.",
-        "invalid_pin_format": "Die PIN muss 4 bis 6 Ziffern lang sein."
+        "invalid_pin_format": "Die PIN muss 4 bis 6 Ziffern lang sein.",
+        "duplicate_label": "Ein aktiver Link mit dieser Bezeichnung existiert bereits."
       },
       "abort": {
         "done": "Fertig.",

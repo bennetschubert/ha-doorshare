@@ -6,11 +6,13 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 import logging
+from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from .const import (
     ALLOWED_DOOR_DOMAINS,
+    CARD_JS_URL,
     CONF_BASE_URL,
     DOMAIN,
     EVENT_ACCESS_DENIED,
@@ -376,7 +378,10 @@ def _register_services(hass: HomeAssistant) -> None:
         if not requested_doors:
             raise HomeAssistantError("At least one door entity must be specified")
         invalid_doors = [
-            d for d in requested_doors if d.split(".", 1)[0] not in ALLOWED_DOOR_DOMAINS
+            d
+            for d in requested_doors
+            if d.split(".", 1)[0] not in ALLOWED_DOOR_DOMAINS
+            or d.startswith("switch.doorshare_")
         ]
         if invalid_doors:
             raise HomeAssistantError(
@@ -500,6 +505,8 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: DoorShareConfigEntry
 ) -> bool:
     """Set up DoorShare from a config entry."""
+    from homeassistant.components.frontend import add_extra_js_url
+    from homeassistant.components.http import StaticPathConfig
     from homeassistant.config_entries import ConfigSubentry
     from homeassistant.helpers import (
         device_registry as dr,
@@ -511,6 +518,7 @@ async def async_setup_entry(
     from homeassistant.helpers.storage import Store
 
     from .views import register_views
+    from .websocket import register_websocket_commands
 
     store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     stored = await store.async_load()
@@ -604,7 +612,13 @@ async def async_setup_entry(
     domain_state = hass.data.setdefault(DOMAIN, {})
     if not domain_state.get("registered"):
         register_views(hass)
+        register_websocket_commands(hass)
         _register_services(hass)
+        card_path = Path(__file__).parent / "www" / "doorshare-card.js"
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(CARD_JS_URL, str(card_path), cache_headers=False)]
+        )
+        add_extra_js_url(hass, CARD_JS_URL)
         domain_state["registered"] = True
 
     _sync_subentries(registry.list_links())

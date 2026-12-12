@@ -60,7 +60,7 @@ With the local dev container running (`docker compose -f dev/docker-compose.yml 
 .venv/bin/python dev/capture_screenshots.py
 ```
 
-This regenerates the guest mobile screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`, `guest-pin-entry.png`, `messenger-preview.png`) and the Home Assistant UI screenshots (`ha-settings.png`, `ha-create-link.png`, `ha-manage-links.png`, `ha-qr-code.png`, `ha-device.png`). Pass `--guest-only` to regenerate only the offline guest & messenger screenshots.
+This regenerates the guest mobile screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`, `guest-pin-entry.png`, `messenger-preview.png`) and the Home Assistant UI screenshots (`ha-settings.png`, `ha-create-link.png`, `ha-manage-links.png`, `ha-qr-code.png`, `ha-device.png`, `ha-card.png`). Pass `--guest-only` to regenerate only the offline guest & messenger screenshots.
 
 To regenerate the animated demo (`assets/demo.gif` for `README.md` and `assets/demo.mp4` for social/forum posts — runs offline using Playwright + `ffmpeg`):
 
@@ -78,14 +78,16 @@ custom_components/doorshare/
 ├── config_flow.py        # Setup, settings OptionsFlow & link ConfigSubentryFlow
 ├── links.py              # Pure-Python LinkRegistry & IpRateLimiter (stdlib only)
 ├── views.py              # Public GET /doorshare & POST /api/doorshare views
+├── websocket.py          # Authenticated WebSocket API for the dashboard card
 ├── sensor.py             # Dynamic Status, Last used & Uses sensors per link
 ├── switch.py             # Dynamic Enabled switch per link
 ├── diagnostics.py        # Secret-free HA diagnostics download
 ├── services.yaml         # Service schemas for create_link / revoke_link / reset_pin
 ├── brand/                # HA local integration icons (256x256, 512x512)
-├── translations/         # en.json, de.json (PRs for more languages welcome!)
+├── translations/         # en, de, fr, es, nl, it (PRs for more languages welcome!)
 └── www/
     ├── guest.html        # Single self-contained mobile guest page
+    ├── doorshare-card.js # Zero-build Lovelace dashboard card + visual editor
     └── preview.png       # Open Graph link preview card (1200x630)
 ```
 

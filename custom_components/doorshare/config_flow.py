@@ -34,7 +34,9 @@ import voluptuous as vol
 from . import build_link_url
 from .const import (
     ALLOWED_DOOR_DOMAINS,
+    CONF_ALLOW_NON_ADMIN,
     CONF_BASE_URL,
+    CONF_NON_ADMIN_DOORS,
     DOMAIN,
     SUBENTRY_TYPE_LINK,
 )
@@ -51,6 +53,14 @@ def _build_settings_schema(defaults: dict[str, Any] | None = None) -> vol.Schema
                 CONF_BASE_URL,
                 default=defaults.get(CONF_BASE_URL, ""),
             ): TextSelector(TextSelectorConfig(type=TextSelectorType.URL)),
+            vol.Optional(
+                CONF_ALLOW_NON_ADMIN,
+                default=bool(defaults.get(CONF_ALLOW_NON_ADMIN, False)),
+            ): BooleanSelector(),
+            vol.Optional(
+                CONF_NON_ADMIN_DOORS,
+                default=list(defaults.get(CONF_NON_ADMIN_DOORS, [])),
+            ): _door_entity_selector(),
         }
     )
 
@@ -58,6 +68,8 @@ def _build_settings_schema(defaults: dict[str, Any] | None = None) -> vol.Schema
 def _clean_settings_input(user_input: dict[str, Any]) -> dict[str, Any]:
     return {
         CONF_BASE_URL: str(user_input.get(CONF_BASE_URL, "")).strip().rstrip("/"),
+        CONF_ALLOW_NON_ADMIN: bool(user_input.get(CONF_ALLOW_NON_ADMIN, False)),
+        CONF_NON_ADMIN_DOORS: list(user_input.get(CONF_NON_ADMIN_DOORS, [])),
     }
 
 
@@ -208,31 +220,41 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                 errors["pin"] = "invalid_pin_format"
             else:
                 duration = str(user_input.get("duration", "15m"))
-                if duration == "custom":
+                clean_label = str(user_input.get("label", "")).strip() or "Guest"
+                if any(
+                    item.label.casefold() == clean_label.casefold()
+                    for item in runtime.registry.list_links()
+                ):
+                    errors["label"] = "duplicate_label"
+                elif duration == "custom":
                     self._draft = {
                         "doors": selected_doors,
-                        "label": str(user_input.get("label", "")).strip() or "Guest",
+                        "label": clean_label,
                         "note": str(user_input.get("note", "")).strip(),
                         "pin_required": bool(user_input.get("pin_required", False))
                         or bool(raw_pin),
                         "pin": raw_pin or None,
                     }
                     return await self.async_step_custom()
-
-                valid_from, valid_until = _compute_preset_window(duration)
-                link = runtime.registry.create_link(
-                    label=str(user_input.get("label", "")).strip() or "Guest",
-                    doors=selected_doors,
-                    valid_from=valid_from,
-                    valid_until=valid_until,
-                    pin_required=bool(user_input.get("pin_required", False)),
-                    pin=raw_pin or None,
-                    note=str(user_input.get("note", "")).strip(),
-                )
-                await runtime.async_save()
-                self._shown_link = link
-                self._is_reconfigure = False
-                return await self.async_step_show_link()
+                else:
+                    valid_from, valid_until = _compute_preset_window(duration)
+                    try:
+                        link = runtime.registry.create_link(
+                            label=clean_label,
+                            doors=selected_doors,
+                            valid_from=valid_from,
+                            valid_until=valid_until,
+                            pin_required=bool(user_input.get("pin_required", False)),
+                            pin=raw_pin or None,
+                            note=str(user_input.get("note", "")).strip(),
+                        )
+                    except ValueError:
+                        errors["label"] = "duplicate_label"
+                    else:
+                        await runtime.async_save()
+                        self._shown_link = link
+                        self._is_reconfigure = False
+                        return await self.async_step_show_link()
 
         schema = vol.Schema(
             {
@@ -252,7 +274,7 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                 ),
                 vol.Optional("pin_required", default=False): BooleanSelector(),
                 vol.Optional("pin", default=""): TextSelector(
-                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
                 ),
             }
         )
@@ -384,33 +406,37 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                 )
                 label_changed = new_label != link.label
 
-                await runtime.async_update_link(
-                    link.id,
-                    doors=selected_doors,
-                    label=new_label,
-                    note=new_note,
-                    valid_from=valid_from,
-                    valid_until=valid_until,
-                    pin_required=new_pin_required,
-                    pin=raw_pin or None,
-                )
-                if label_changed:
-                    runtime.suppress_reload = True
-                    try:
-                        self.hass.config_entries.async_update_subentry(
-                            entry, subentry, title=new_label
-                        )
-                    finally:
-                        runtime.suppress_reload = False
+                try:
+                    await runtime.async_update_link(
+                        link.id,
+                        doors=selected_doors,
+                        label=new_label,
+                        note=new_note,
+                        valid_from=valid_from,
+                        valid_until=valid_until,
+                        pin_required=new_pin_required,
+                        pin=raw_pin or None,
+                    )
+                except ValueError:
+                    errors["label"] = "duplicate_label"
+                else:
+                    if label_changed:
+                        runtime.suppress_reload = True
+                        try:
+                            self.hass.config_entries.async_update_subentry(
+                                entry, subentry, title=new_label
+                            )
+                        finally:
+                            runtime.suppress_reload = False
 
-                self._pin_was_reset = False
-                if user_input.get("reset_pin") and new_pin_required and not raw_pin:
-                    await runtime.async_reset_pin(link.id)
-                    self._pin_was_reset = True
+                    self._pin_was_reset = False
+                    if user_input.get("reset_pin") and new_pin_required and not raw_pin:
+                        await runtime.async_reset_pin(link.id)
+                        self._pin_was_reset = True
 
-                self._shown_link = link
-                self._is_reconfigure = True
-                return await self.async_step_show_link()
+                    self._shown_link = link
+                    self._is_reconfigure = True
+                    return await self.async_step_show_link()
 
         default_valid_from = dt_util.as_local(link.valid_from).strftime(
             "%Y-%m-%d %H:%M:%S"
@@ -436,7 +462,7 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
             ): DateTimeSelector(),
             vol.Optional("pin_required", default=link.pin_required): BooleanSelector(),
             vol.Optional("pin", default=""): TextSelector(
-                TextSelectorConfig(type=TextSelectorType.TEXT)
+                TextSelectorConfig(type=TextSelectorType.PASSWORD)
             ),
         }
         if link.pin_required:

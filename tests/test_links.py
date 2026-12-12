@@ -447,3 +447,23 @@ def test_set_valid_from_and_set_note() -> None:
     assert link.pin_required is True
     assert link.pin_state == "set"
     assert reg.verify_pin(link.token, "2468").ok is True
+
+
+def test_duplicate_active_labels_are_rejected_and_reusable_after_revoke() -> None:
+    clock = FakeClock()
+    reg = LinkRegistry(clock=clock)
+    first = reg.create_link(label="Sarah", doors=["button.building_entrance"])
+
+    # Case-insensitive duplicate rejected on create
+    with pytest.raises(ValueError, match="already exists"):
+        reg.create_link(label="  sarah ", doors=["button.building_entrance"])
+
+    # Duplicate rejected on rename / update_link
+    second = reg.create_link(label="Alex", doors=["button.building_entrance"])
+    with pytest.raises(ValueError, match="already exists"):
+        reg.set_label(second.id, "SARAH")
+
+    # After revoking the first link, "Sarah" can be used again
+    assert reg.revoke_link(first.id) is True
+    assert reg.set_label(second.id, "Sarah") is True
+    assert second.label == "Sarah"

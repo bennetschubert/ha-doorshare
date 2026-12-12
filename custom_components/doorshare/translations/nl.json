@@ -5,7 +5,9 @@
         "title": "DoorShare instellen",
         "description": "Stel optioneel een eigen publieke basis-URL in, of laat leeg om automatisch de externe Home Assistant-URL te gebruiken. Je kiest deuren direct bij het aanmaken van elke link.",
         "data": {
-          "base_url": "Publieke basis-URL (optioneel, standaard de externe URL van Home Assistant)"
+          "base_url": "Publieke basis-URL (optioneel, standaard de externe URL van Home Assistant)",
+          "allow_non_admin": "Niet-beheerders toestaan links te beheren via dashboards",
+          "non_admin_doors": "Toegestane deuren voor niet-beheerders (vereist als toegang voor niet-beheerders aan staat)"
         }
       }
     },
@@ -18,7 +20,9 @@
       "init": {
         "title": "Integratie-instellingen",
         "data": {
-          "base_url": "Publieke basis-URL (optioneel)"
+          "base_url": "Publieke basis-URL (optioneel)",
+          "allow_non_admin": "Niet-beheerders toestaan links te beheren via dashboards",
+          "non_admin_doors": "Toegestane deuren voor niet-beheerders (vereist als toegang voor niet-beheerders aan staat)"
         }
       }
     }
@@ -75,7 +79,8 @@
       "error": {
         "no_doors_selected": "Selecteer minimaal één deurentiteit.",
         "invalid_time_range": "De eindtijd moet na de begintijd liggen.",
-        "invalid_pin_format": "De pincode moet uit 4 tot 6 cijfers bestaan."
+        "invalid_pin_format": "De pincode moet uit 4 tot 6 cijfers bestaan.",
+        "duplicate_label": "Er bestaat al een actieve link met dit label."
       },
       "abort": {
         "done": "Klaar.",

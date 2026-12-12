@@ -5,7 +5,9 @@
         "title": "Configurer DoorShare",
         "description": "Définissez éventuellement une URL publique personnalisée, ou laissez vide pour utiliser automatiquement l'URL externe de Home Assistant. Vous choisirez les portes lors de la création de chaque lien.",
         "data": {
-          "base_url": "URL publique de base (facultatif, utilise par défaut l'URL externe de Home Assistant)"
+          "base_url": "URL publique de base (facultatif, utilise par défaut l'URL externe de Home Assistant)",
+          "allow_non_admin": "Autoriser les utilisateurs non-administrateurs à gérer les liens sur les tableaux de bord",
+          "non_admin_doors": "Portes autorisées pour les non-administrateurs (requis si l'accès non-admin est activé)"
         }
       }
     },
@@ -18,7 +20,9 @@
       "init": {
         "title": "Paramètres de l'intégration",
         "data": {
-          "base_url": "URL publique de base (facultatif)"
+          "base_url": "URL publique de base (facultatif)",
+          "allow_non_admin": "Autoriser les utilisateurs non-administrateurs à gérer les liens sur les tableaux de bord",
+          "non_admin_doors": "Portes autorisées pour les non-administrateurs (requis si l'accès non-admin est activé)"
         }
       }
     }
@@ -75,7 +79,8 @@
       "error": {
         "no_doors_selected": "Veuillez sélectionner au moins une entité de porte.",
         "invalid_time_range": "La date de fin doit être postérieure à la date de début.",
-        "invalid_pin_format": "Le code PIN doit comporter entre 4 et 6 chiffres."
+        "invalid_pin_format": "Le code PIN doit comporter entre 4 et 6 chiffres.",
+        "duplicate_label": "Un lien actif avec ce nom existe déjà."
       },
       "abort": {
         "done": "Terminé.",
