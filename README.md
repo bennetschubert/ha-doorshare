@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://github.com/bennetschubert/ha-doorshare/actions/workflows/ci.yml"><img src="https://github.com/bennetschubert/ha-doorshare/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/bennetschubert/ha-doorshare/releases"><img src="https://img.shields.io/github/v/release/bennetschubert/ha-doorshare" alt="Release" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-View-blue" alt="Changelog" /></a>
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/bennetschubert/ha-doorshare" alt="License" /></a>
 </p>
