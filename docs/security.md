@@ -1,5 +1,13 @@
 # Security
 
+## Choosing a PIN Mode
+
+Every link supports three PIN modes. Because a link without a strong PIN acts like a physical spare key, **we recommend always using a predefined PIN** for anything beyond a brief one-off visit:
+
+- **Predefined PIN *(Recommended)***: Set an initial 4–6 digit PIN when creating the link (and ideally share the PIN over a separate channel). Nobody can claim the link before your guest, and forwarded links are blocked by the PIN.
+- **No PIN *(Short-term links only)*:** Anyone who has the URL—including via forwarded messages, chat backups, screenshots, or browser history—can unlock the door immediately with no second factor. Only leave PIN disabled for **very short-term links** (such as a 15-minute delivery window).
+- **Guest-chosen PIN *(Leave PIN empty)*:** Whoever opens the link **first** chooses the PIN and receives a trusted device cookie. If the link is intercepted or opened by someone else before your intended guest, that person can set their own PIN and lock your guest out.
+
 ## Security Architecture
 
 Because the guest page (`/doorshare#<token>`) and API (`/api/doorshare`) are served directly by Home Assistant without HA login (`requires_auth = False`):
