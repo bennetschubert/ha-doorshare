@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+from typing import Any
 
 from custom_components.doorshare.diagnostics import build_diagnostics_data
 from custom_components.doorshare.links import LinkRegistry
@@ -16,7 +17,7 @@ CARD_JS = ROOT / "custom_components" / "doorshare" / "www" / "doorshare-card.js"
 TRANSLATIONS_DIR = ROOT / "custom_components" / "doorshare" / "translations"
 
 
-def _flatten_keys(obj: dict, prefix: str = "") -> set[str]:
+def _flatten_keys(obj: dict[str, Any], prefix: str = "") -> set[str]:
     keys: set[str] = set()
     for k, v in obj.items():
         path = f"{prefix}.{k}" if prefix else k
