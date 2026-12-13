@@ -40,7 +40,7 @@ docker compose -f dev/docker-compose.yml up -d
   - Changes to Python files take effect after `docker compose -f dev/docker-compose.yml restart homeassistant`.
 
 ### 3. Regenerating Documentation Screenshots
-Screenshots in `assets/screenshots/` are generated automatically via Playwright ([dev/capture_screenshots.py](dev/capture_screenshots.py)) so they stay in sync with the UI:
+Screenshots in `docs/screenshots/` are generated automatically via Playwright ([dev/capture_screenshots.py](dev/capture_screenshots.py)) so they stay in sync with the UI:
 
 ```bash
 uv pip install --python .venv/bin/python playwright
@@ -62,7 +62,7 @@ With the local dev container running (`docker compose -f dev/docker-compose.yml 
 
 This regenerates the guest mobile screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`, `guest-pin-entry.png`, `messenger-preview.png`) and the Home Assistant UI screenshots (`ha-settings.png`, `ha-create-link.png`, `ha-manage-links.png`, `ha-qr-code.png`, `ha-device.png`, `ha-card.png`, `ha-card-modal.png`, `ha-card-courier.png`, `ha-card-housemate.png`), while verifying the dashboard card user stories (modals, QR toggle, HTTP copy fallback, and editor modes). Pass `--guest-only` to regenerate only the offline guest & messenger screenshots.
 
-To regenerate the animated demos (`assets/demo.gif`/`.mp4` for the guest flow and `assets/card-demo.gif`/`.mp4` for the dashboard card, using Playwright + `ffmpeg`):
+To regenerate the animated demos (`docs/media/demo.gif`/`.mp4` for the guest flow and `docs/media/card-demo.gif`/`.mp4` for the dashboard card, using Playwright + `ffmpeg`):
 
 ```bash
 .venv/bin/python dev/generate_demo.py

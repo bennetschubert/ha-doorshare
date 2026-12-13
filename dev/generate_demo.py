@@ -4,11 +4,11 @@ Usage:
     .venv/bin/python dev/generate_demo.py
 
 Outputs:
-    assets/demo.gif  (palette-optimized, ~15 fps, for README.md)
-    assets/demo.mp4  (H.264, 30 fps, for Reddit / Discord / social posts)
+    docs/media/demo.gif  (palette-optimized, ~15 fps, for README.md)
+    docs/media/demo.mp4  (H.264, 30 fps, for Reddit / Discord / social posts)
 
 Requires Playwright (Chromium) and ffmpeg. Uses the real guest.html UI and the
-existing documentation screenshots in assets/screenshots/ (completely offline).
+existing documentation screenshots in docs/screenshots/ (completely offline).
 """
 
 from __future__ import annotations
@@ -29,9 +29,9 @@ ROOT = Path(__file__).resolve().parent.parent
 GUEST_HTML = ROOT / "custom_components" / "doorshare" / "www" / "guest.html"
 PREVIEW_PNG = ROOT / "custom_components" / "doorshare" / "www" / "preview.png"
 LOGO_SVG = ROOT / "assets" / "logo.svg"
-SHOTS_DIR = ROOT / "assets" / "screenshots"
-OUT_GIF = ROOT / "assets" / "demo.gif"
-OUT_MP4 = ROOT / "assets" / "demo.mp4"
+SHOTS_DIR = ROOT / "docs" / "screenshots"
+OUT_GIF = ROOT / "docs" / "media" / "demo.gif"
+OUT_MP4 = ROOT / "docs" / "media" / "demo.mp4"
 
 WIDTH = 960
 HEIGHT = 600

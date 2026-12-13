@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" alt="DoorShare Demo: Create link in Home Assistant, share via messenger, 1-tap guest unlock, and live HA device control" width="760" />
+  <img src="docs/media/demo.gif" alt="DoorShare Demo: Create link in Home Assistant, share via messenger, 1-tap guest unlock, and live HA device control" width="760" />
 </p>
 
 ---
@@ -81,7 +81,7 @@ Or add it manually:
 3. Click **+ Add share link** and pick the door entities (`lock`, `button`, `cover`, `switch`, or `script`) directly on each link.
 
 <p align="center">
-  <img src="assets/screenshots/ha-settings.png" alt="DoorShare integration settings in Home Assistant" width="660" />
+  <img src="docs/screenshots/ha-settings.png" alt="DoorShare integration settings in Home Assistant" width="660" />
 </p>
 
 ### Supported Entity Actions
@@ -98,7 +98,7 @@ Open **Settings → Devices & Services → DoorShare** and click **+ Add share l
 
 | **Create a New Link** | **Share Link or Scan QR Code** | **Rich Messenger Preview** |
 | :---: | :---: | :---: |
-| <img src="assets/screenshots/ha-create-link.png" alt="Create new DoorShare link" width="320" /> | <img src="assets/screenshots/ha-qr-code.png" alt="Share link ready with QR code" width="320" /> | <img src="assets/screenshots/messenger-preview.png" alt="DoorShare rich link preview in messenger" width="230" /> |
+| <img src="docs/screenshots/ha-create-link.png" alt="Create new DoorShare link" width="320" /> | <img src="docs/screenshots/ha-qr-code.png" alt="Share link ready with QR code" width="320" /> | <img src="docs/screenshots/messenger-preview.png" alt="DoorShare rich link preview in messenger" width="230" /> |
 | Choose allowed doors, duration, optional label, note, and optional PIN. | Copy the generated link or scan the QR code in person. | Links render a branded, privacy-safe preview in WhatsApp, iMessage, Signal, and Telegram. |
 
 ### 2. What Your Guest Sees When Opening the Link
@@ -108,7 +108,7 @@ If you want extra protection (for example on permanent neighbour links), you can
 
 | **Open Doors (Dark Mode)** | **Automatic Light Mode** | **Optional: Set PIN (First Open)** | **Optional: Enter PIN (New Device)** |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="190" /> | <img src="assets/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="190" /> | <img src="assets/screenshots/guest-pin.png" alt="Optional Self-Service PIN Setup" width="190" /> | <img src="assets/screenshots/guest-pin-entry.png" alt="Optional PIN Entry on New Device" width="190" /> |
+| <img src="docs/screenshots/guest-doors-dark.png" alt="Guest Door Opener (Dark Mode)" width="190" /> | <img src="docs/screenshots/guest-doors-light.png" alt="Guest Door Opener (Light Mode)" width="190" /> | <img src="docs/screenshots/guest-pin.png" alt="Optional Self-Service PIN Setup" width="190" /> | <img src="docs/screenshots/guest-pin-entry.png" alt="Optional PIN Entry on New Device" width="190" /> |
 | Default experience: 1-tap door buttons with no login or PIN required. | Automatically follows the guest's OS light/dark theme and browser language (`en`/`de`/`fr`/`es`/`nl`/`it`). | Optional per-link PIN: on first open, the recipient sets their own 4–6 digit PIN. | Forwarded links or new devices must enter the PIN before any doors are shown. |
 
 ### 3. Manage, Pause, or Revoke Links Anytime
@@ -117,7 +117,7 @@ If you want extra protection (for example on permanent neighbour links), you can
 
 | **Native Link Device Page** | **DoorShare Integration & Link Subentries** |
 | :---: | :---: |
-| <img src="assets/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="420" /> | <img src="assets/screenshots/ha-manage-links.png" alt="DoorShare integration page with native link subentries" width="420" /> |
+| <img src="docs/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="420" /> | <img src="docs/screenshots/ha-manage-links.png" alt="DoorShare integration page with native link subentries" width="420" /> |
 | Live sensors (`Status`, `Last used`, `Uses`), Activity logbook, and the `Enabled` switch to pause/resume anytime. | Click **+ Add share link** to create a link, **⚙️** to edit settings & show QR/URL, or **⋮ → Delete** to revoke. |
 
 ## Dashboard Card (`custom:doorshare-card`)
@@ -136,11 +136,11 @@ It is designed as a compact, native-feeling **keyring card** on your dashboard:
 
 | **Dashboard Card (Keyring)** | **Key Details Modal** |
 | :---: | :---: |
-| <img src="assets/screenshots/ha-card.png" alt="DoorShare Dashboard Card in Home Assistant" width="380" /> | <img src="assets/screenshots/ha-card-modal.png" alt="DoorShare Key Details Modal in Home Assistant" width="380" /> |
+| <img src="docs/screenshots/ha-card.png" alt="DoorShare Dashboard Card in Home Assistant" width="380" /> | <img src="docs/screenshots/ha-card-modal.png" alt="DoorShare Key Details Modal in Home Assistant" width="380" /> |
 | Compact Tile rows with status icons, `No PIN` warning, and 1-tap Share. | Tap any key for doors, validity, Share/QR, entity jump, and Pause/Delete. |
 
 <p align="center">
-  <img src="assets/card-demo.gif" alt="DoorShare Dashboard Card demo: create a key, inspect details, and toggle QR code" width="540" />
+  <img src="docs/media/card-demo.gif" alt="DoorShare Dashboard Card demo: create a key, inspect details, and toggle QR code" width="540" />
 </p>
 
 ### Card YAML Examples
@@ -172,7 +172,7 @@ allow_revoke: false
 
 | **1. Quick Building Access (Courier)** | **2. Guest Keys (Housemate / Tablet)** |
 | :---: | :---: |
-| <img src="assets/screenshots/ha-card-courier.png" alt="Compact Courier DoorShare Card" width="360" /> | <img src="assets/screenshots/ha-card-housemate.png" alt="Housemate DoorShare Card" width="360" /> |
+| <img src="docs/screenshots/ha-card-courier.png" alt="Compact Courier DoorShare Card" width="360" /> | <img src="docs/screenshots/ha-card-housemate.png" alt="Housemate DoorShare Card" width="360" /> |
 | `create_only`, 1 door — tap the card to open the streamlined create modal (no note/PIN clutter). | `Today` default, PIN pre-checked in the create modal, Delete hidden in key details. |
 
 ### Allowing Non-Admin Housemates (Optional)

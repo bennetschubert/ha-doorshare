@@ -27,7 +27,7 @@ from playwright.sync_api import Page, Route, sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 GUEST_HTML = ROOT / "custom_components" / "doorshare" / "www" / "guest.html"
 PREVIEW_PNG = ROOT / "custom_components" / "doorshare" / "www" / "preview.png"
-OUT_DIR = ROOT / "assets" / "screenshots"
+OUT_DIR = ROOT / "docs" / "screenshots"
 HA_URL = os.environ.get("HA_DEV_URL", "http://localhost:8123").rstrip("/")
 
 

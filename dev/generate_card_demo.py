@@ -7,8 +7,8 @@ Usage (requires running local HA dev server + HA_DEV_USER / HA_DEV_PASSWORD):
     .venv/bin/python dev/generate_card_demo.py
 
 Outputs:
-    assets/card-demo.gif  (palette-optimized, ~12 fps, for README.md)
-    assets/card-demo.mp4  (H.264, 30 fps)
+    docs/media/card-demo.gif  (palette-optimized, ~12 fps, for README.md)
+    docs/media/card-demo.mp4  (H.264, 30 fps)
 """
 
 from __future__ import annotations
@@ -24,8 +24,8 @@ import time
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT_GIF = ROOT / "assets" / "card-demo.gif"
-OUT_MP4 = ROOT / "assets" / "card-demo.mp4"
+OUT_GIF = ROOT / "docs" / "media" / "card-demo.gif"
+OUT_MP4 = ROOT / "docs" / "media" / "card-demo.mp4"
 HA_URL = os.environ.get("HA_SCREENSHOT_URL", "http://localhost:8123").rstrip("/")
 WIDTH = 1080
 HEIGHT = 760
