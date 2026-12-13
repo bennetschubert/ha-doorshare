@@ -2,6 +2,13 @@
 
 All notable changes to **DoorShare** are documented in this file.
 
+## [v0.7.3](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.3) — 2026-12-13
+
+### Fixed
+- **Selected Door Chips in Custom Dark Themes**: Switched `.chip.selected` to a `color-mix()` tinted `--primary-color` surface + text so selected doors remain readable even when a theme omits `--text-primary-color`.
+- **Copy Link over Plain `http://`**: Fixed the `execCommand("copy")` fallback inside top-layer `<ha-dialog>` modals (appending the temporary textarea inside the modal instead of `inert` `document.body`, plus a selectable fallback URL input if clipboard access is blocked).
+- **Streamlined Create Modal**: Removed the redundant bottom **Close** button in favor of `<ha-dialog>`'s native `✕` button, with a full-width **Create Key** button.
+
 ## [v0.7.2](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.2) — 2026-12-13
 
 ### Changed

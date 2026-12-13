@@ -77,7 +77,6 @@ const CARD_STRINGS = {
     share_short: "Share",
     copy_btn: "Copy Link",
     copied: "Copied!",
-    close_btn: "Close",
     active_links: "Active links ({count})",
     no_active_links: "No active links.",
     uses: "{count} uses",
@@ -155,7 +154,6 @@ const CARD_STRINGS = {
     share_short: "Teilen",
     copy_btn: "Link kopieren",
     copied: "Kopiert!",
-    close_btn: "Schließen",
     active_links: "Aktive Links ({count})",
     no_active_links: "Keine aktiven Links.",
     uses: "{count}× genutzt",
@@ -233,7 +231,6 @@ const CARD_STRINGS = {
     share_short: "Partager",
     copy_btn: "Copier le lien",
     copied: "Copié !",
-    close_btn: "Fermer",
     active_links: "Liens actifs ({count})",
     no_active_links: "Aucun lien actif.",
     uses: "{count} util.",
@@ -311,7 +308,6 @@ const CARD_STRINGS = {
     share_short: "Compartir",
     copy_btn: "Copiar enlace",
     copied: "¡Copiado!",
-    close_btn: "Cerrar",
     active_links: "Enlaces activos ({count})",
     no_active_links: "No hay enlaces activos.",
     uses: "{count} usos",
@@ -389,7 +385,6 @@ const CARD_STRINGS = {
     share_short: "Delen",
     copy_btn: "Link kopiëren",
     copied: "Gekopieerd!",
-    close_btn: "Sluiten",
     active_links: "Actieve links ({count})",
     no_active_links: "Geen actieve links.",
     uses: "{count}× gebruikt",
@@ -467,7 +462,6 @@ const CARD_STRINGS = {
     share_short: "Condividi",
     copy_btn: "Copia link",
     copied: "Copiato!",
-    close_btn: "Chiudi",
     active_links: "Link attivi ({count})",
     no_active_links: "Nessun link attivo.",
     uses: "{count} utilizzi",
@@ -1024,14 +1018,28 @@ class DoorShareCard extends HTMLElement {
     if (!ok) {
       const ta = document.createElement("textarea");
       ta.value = url;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
+      ta.setAttribute("readonly", "");
+      ta.style.cssText =
+        "position:fixed;top:0;left:0;width:2em;height:2em;opacity:0;pointer-events:none;";
+      const container = (btn && btn.parentElement) || document.body;
+      container.appendChild(ta);
+      ta.focus({ preventScroll: true });
       ta.select();
+      ta.setSelectionRange(0, url.length);
       try {
         ok = document.execCommand("copy");
       } catch (_) {}
       ta.remove();
+    }
+    if (!ok && this._modal) {
+      this._modal.showFallbackUrl = true;
+      this._renderDialog();
+      const inp = this.shadowRoot.getElementById("fallbackUrlInput");
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
+      return;
     }
     if (ok && btn) {
       const span = btn.querySelector("span");
@@ -1304,9 +1312,10 @@ class DoorShareCard extends HTMLElement {
           cursor: pointer;
         }
         .chip.selected {
-          background: var(--primary-color);
-          border-color: var(--primary-color);
-          color: var(--text-primary-color, #fff);
+          background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent);
+          border-color: var(--primary-color, #03a9f4);
+          color: var(--primary-color, #03a9f4);
+          font-weight: 500;
         }
         .grid {
           display: grid;
@@ -1719,10 +1728,7 @@ class DoorShareCard extends HTMLElement {
           ${this._error ? `<div class="error" role="alert">${esc(this._error)}</div>` : ""}
 
           <div class="dlg-footer">
-            <ha-button appearance="plain" id="closeModalBtn">${esc(
-              this._t("close_btn")
-            )}</ha-button>
-            <ha-button appearance="filled" id="createSubmitBtn" ${
+            <ha-button appearance="filled" id="createSubmitBtn" style="width:100%;" ${
               this._loading ? "disabled" : ""
             }>${esc(
               this._loading ? this._t("creating_btn") : this._t("create_btn")
@@ -1836,6 +1842,14 @@ class DoorShareCard extends HTMLElement {
           </div>
 
           ${
+            this._modal.showFallbackUrl && share && share.url
+              ? `<input id="fallbackUrlInput" type="text" readonly value="${esc(
+                  share.url
+                )}">`
+              : ""
+          }
+
+          ${
             this._modal.showQr && share && share.qr
               ? `<div class="qr-reveal"><img src="${share.qr}" alt="QR Code"></div>`
               : ""
@@ -1928,11 +1942,6 @@ class DoorShareCard extends HTMLElement {
   _bindDialogEvents() {
     const body = this.shadowRoot.getElementById("dialogBody");
     if (!body) return;
-
-    const closeBtn = body.querySelector("#closeModalBtn");
-    if (closeBtn) {
-      closeBtn.addEventListener("click", () => this._closeModal());
-    }
 
     body.querySelectorAll("[data-door]").forEach((btn) => {
       btn.addEventListener("click", () => {
