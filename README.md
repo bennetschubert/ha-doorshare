@@ -120,127 +120,16 @@ If you want extra protection (for example on permanent neighbour links), you can
 | <img src="docs/screenshots/ha-device.png" alt="DoorShare link device page in Home Assistant" width="420" /> | <img src="docs/screenshots/ha-manage-links.png" alt="DoorShare integration page with native link subentries" width="420" /> |
 | Live sensors (`Status`, `Last used`, `Uses`), Activity logbook, and the `Enabled` switch to pause/resume anytime. | Click **+ Add share link** to create a link, **⚙️** to edit settings & show QR/URL, or **⋮ → Delete** to revoke. |
 
-## Dashboard Card (`custom:doorshare-card`)
+## Documentation
 
-DoorShare automatically registers a native, responsive **Dashboard Card** (no manual Lovelace resource setup required). To add it, open any dashboard → **Edit Dashboard (✎)** → **+ Add Card** → search for **DoorShare**.
+Detailed guides live in [`docs/`](https://github.com/bennetschubert/ha-doorshare/tree/main/docs):
 
-It is designed as a compact, native-feeling **keyring card** on your dashboard:
+- **[Dashboard Card (`custom:doorshare-card`)](https://github.com/bennetschubert/ha-doorshare/blob/main/docs/dashboard-card.md)** — compact Keyring card, native `<ha-dialog>` modals, visual editor options, YAML examples, and opt-in non-admin housemate access.
+- **[Automations, Blueprints & Services](https://github.com/bennetschubert/ha-doorshare/blob/main/docs/automations.md)** — 1-click Blueprints (activity alerts, calendar guest links, doorbell instant links), native `doorshare_*` events, and `doorshare.create_link` / `list_links`.
+- **[External Integrations & Recipes](https://github.com/bennetschubert/ha-doorshare/blob/main/docs/integrations.md)** — HA REST API (`curl`, **n8n**, **Node-RED**), Apple Shortcuts / iOS Action Button, and Dashboard 1-tap buttons.
+- **[Security & Troubleshooting](https://github.com/bennetschubert/ha-doorshare/blob/main/docs/security.md)** — HTTPS & reverse-proxy (`trusted_proxies`) setup, cryptography & browser hardening, common issues, and diagnostics.
 
-- **Keyring on the dashboard, details in a native modal**: Each active key is shown as a compact Tile row with its status icon, doors, use count, and an amber **`No PIN`** warning badge when unprotected. Tap **`+ Hand out key`** to open the creation dialog, or tap any key to open its **Key Details** modal (`<ha-dialog>`).
-- **1-tap hand-off & QR code on demand**: Inside the Key Details modal, tap **Share…** (opens the native iOS/Android Share Sheet for WhatsApp, Signal, iMessage, AirDrop) or **Copy Link**, toggle the **QR code** when someone is standing next to you, jump straight to any door or DoorShare entity, or **Pause** / **Delete** the key.
-- **Scope each card to what matters**: Filter a card to just your 1–2 most used doors instead of cluttering the dashboard with every entity in Home Assistant.
-- **Fully configurable in the Visual Editor**:
-  - **Shared options**: `title`, `doors` (optional entity filter), `Visible sections` (`New link form & active links`, `New link form only`, or `Active links only`).
-  - **New Link Form**: `default_duration` (`15m`, `1h`, `today`, `weekend`, `permanent`, `custom`), `show_note`, `show_pin`, `default_pin_required`.
-  - **Active Links**: `show_all_links` (ignore card door filter), `allow_toggle`, `allow_revoke`.
-
-| **Dashboard Card (Keyring)** | **Key Details Modal** |
-| :---: | :---: |
-| <img src="docs/screenshots/ha-card.png" alt="DoorShare Dashboard Card in Home Assistant" width="380" /> | <img src="docs/screenshots/ha-card-modal.png" alt="DoorShare Key Details Modal in Home Assistant" width="380" /> |
-| Compact Tile rows with status icons, `No PIN` warning, and 1-tap Share. | Tap any key for doors, validity, Share/QR, entity jump, and Pause/Delete. |
-
-<p align="center">
-  <img src="docs/media/card-demo.gif" alt="DoorShare Dashboard Card demo: create a key, inspect details, and toggle QR code" width="540" />
-</p>
-
-### Card YAML Examples
-
-**1. Compact Courier / Quick-Share Card (Building Entrance only, PIN hidden)**
-```yaml
-type: custom:doorshare-card
-title: Quick Building Access
-doors:
-  - button.building_entrance
-display: create_only
-default_duration: 15m
-show_note: false
-show_pin: false
-```
-
-**2. Housemate / Shared Tablet Card (Requires PIN by default, cannot delete links)**
-```yaml
-type: custom:doorshare-card
-title: Guest Keys
-doors:
-  - button.building_entrance
-  - lock.flat_door
-display: both
-default_duration: today
-default_pin_required: true
-allow_revoke: false
-```
-
-| **1. Quick Building Access (Courier)** | **2. Guest Keys (Housemate / Tablet)** |
-| :---: | :---: |
-| <img src="docs/screenshots/ha-card-courier.png" alt="Compact Courier DoorShare Card" width="360" /> | <img src="docs/screenshots/ha-card-housemate.png" alt="Housemate DoorShare Card" width="360" /> |
-| `create_only`, 1 door — tap the card to open the streamlined create modal (no note/PIN clutter). | `Today` default, PIN pre-checked in the create modal, Delete hidden in key details. |
-
-### Allowing Non-Admin Housemates (Optional)
-
-By default, **only Home Assistant administrators** can create or manage DoorShare links. If you want housemates or family members without admin rights to share specific doors from a dashboard:
-
-1. Open **Settings → Devices & Services → DoorShare → Configure (⚙️)**.
-2. Enable **Allow non-admin Home Assistant users to manage links on dashboards**.
-3. Under **Doors allowed for non-admin users**, select the exact door entities they are allowed to share *(fail-closed: if left empty, non-admin users cannot share any doors)*.
-
-## Automations & Blueprints
-
-Because DoorShare exposes native Home Assistant **events**, **services**, and **entities**, you can automate it however you like without hardcoded notification settings.
-
-### 1. Ready-to-Import Blueprints (1-Click)
-
-- **Activity & Security Notifications** — get notified when a door is opened, a PIN locks out after 5 failed tries, or someone attempts an expired/disabled link (with optional label filtering):
-
-  [![Import Activity & Security Notifications Blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fbennetschubert%2Fha-doorshare%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdoorshare%2Fnotify_on_activity.yaml)
-
-- **Calendar Event → Auto-Create Guest Link** — watch any HA Calendar (`calendar.guests`, `calendar.cleaner`, `calendar.airbnb`), create a scoped link matching the event's exact start & end times, and push the URL to your phone:
-
-  [![Import Calendar Guest Link Blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fbennetschubert%2Fha-doorshare%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdoorshare%2Fcalendar_guest_link.yaml)
-
-- **Doorbell While Away → Instant 15-Min Link** — when your doorbell rings while nobody is home, generate a temporary building-door link and push it to your phone ready to forward:
-
-  [![Import Doorbell Instant Link Blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fbennetschubert%2Fha-doorshare%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdoorshare%2Fdoorbell_instant_link.yaml)
-
-Or build your own automations using DoorShare's 3 native events:
-- `doorshare_door_opened` (`link_id`, `label`, `door_entity_id`, `door_name`, `use_count`)
-- `doorshare_pin_locked_out` (`link_id`, `label`)
-- `doorshare_access_denied` (`link_id`, `label`, `reason`: `expired` | `disabled` | `not_yet_valid`)
-
-### 2. Dynamic Link Creation & External Tools (`doorshare.create_link`, `doorshare.list_links`)
-The admin-only `doorshare.create_link` service returns `{ id, url, label, doors, valid_from, valid_until, pin_required, note }`, and `doorshare.list_links` returns secret-free metadata for active/scheduled links (ideal for calendar/booking sync). See **[docs/integrations.md](docs/integrations.md)** for copy-paste recipes covering:
-- **Home Assistant REST API** (`curl`, **n8n**, **Node-RED**)
-- **Apple Shortcuts / iOS Action Button** (1-tap delivery link → Share Sheet / Clipboard)
-- **Home Assistant Dashboard Button** (1-tap tile → link sent to your phone)
-
-```yaml
-action: doorshare.create_link
-data:
-  label: "Delivery"
-  doors:
-    - switch.building_entrance
-  duration_minutes: 15
-response_variable: new_link
-```
-
-### 3. Auto-Pause Links (e.g., Vacation Mode)
-Every active link has a native **`Enabled`** switch (`switch.doorshare_<label>_enabled`). You can pause and resume links automatically from any standard Home Assistant automation—for example, disabling a cleaner's or pet sitter's link whenever your *Vacation Mode* helper turns off, without losing their PIN or trusted devices.
-
-## Security Notes
-
-Because the guest page (`/doorshare#<token>`) and API (`/api/doorshare`) are served directly by Home Assistant without HA login (`requires_auth = False`):
-- **Enable 2FA (MFA)** on your Home Assistant user accounts (guests will see your HA hostname).
-- **URL fragment tokens**: Tokens are placed in `#<token>` and sent only inside the TLS-encrypted `POST` body, keeping them out of HTTP `GET` logs and `Referer` headers.
-- **Cryptography & brute-force protection**: 192-bit random tokens, `scrypt` salted PIN hashes, SHA-256 device cookie hashes, constant-time comparisons, 5-attempt / 15-minute per-link PIN lockout, and secondary per-IP rate limiting.
-- **Browser hardening**: `HttpOnly; SameSite=Strict` (+ `Secure` over HTTPS) cookies, `Sec-Fetch-Site` / `Origin` checks, strict CSP (`frame-ancestors 'none'`), and `Referrer-Policy: no-referrer`.
-
-See [SECURITY.md](SECURITY.md) for the full security model and private vulnerability reporting instructions.
-
-## Troubleshooting
-
-- **Guest link shows "Connection Error" or doesn't load on mobile data**: Verify your Home Assistant instance is reachable remotely over HTTPS (Nabu Casa, Cloudflare Tunnel, or reverse proxy) and that **Public base URL** (if set manually in *Configure → Integration settings*) matches that URL.
-- **Guest sees "Link Unavailable"**: The link is either expired, disabled via its `Enabled` switch, or revoked. Check the link's **Activity / Logbook** or Home Assistant's global Logbook for `Blocked attempt on …`.
-- **Recipient forgot their PIN**: On the **DoorShare** integration page, click **⚙️** on the link's subentry row and enable **Reset PIN** (they can choose a new PIN on next open).
-- **Reporting a bug**: Go to **Settings → Devices & Services → DoorShare → ⋮ → Download diagnostics** to attach a secret-free diagnostics snapshot (tokens, PIN hashes, and cookies are never included).
+See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
 
 ## Removal
 

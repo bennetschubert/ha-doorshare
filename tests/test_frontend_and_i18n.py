@@ -102,3 +102,23 @@ def test_diagnostics_never_leaks_secrets() -> None:
     assert "secret-home.example.com" not in dumped
     assert snap["custom_base_url_configured"] is True
     assert snap["active_link_count"] == 1
+
+
+def test_docs_links_and_media_exist() -> None:
+    """Verify all local doc and media links in README.md and docs/*.md exist."""
+    repo_blob = "https://github.com/bennetschubert/ha-doorshare/blob/main/"
+    md_files = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+
+    for md_file in md_files:
+        text = md_file.read_text(encoding="utf-8")
+        targets = re.findall(r'src="([^"]+)"|\]\(([^)#]+)\)', text)
+        for src_target, md_target in targets:
+            raw = src_target or md_target
+            if raw.startswith(repo_blob):
+                rel = raw.removeprefix(repo_blob)
+                assert (ROOT / rel).exists(), f"{md_file.name}: missing {rel}"
+                continue
+            if raw.startswith(("http://", "https://", "mailto:")):
+                continue
+            resolved = (md_file.parent / raw).resolve()
+            assert resolved.exists(), f"{md_file.name}: broken link {raw}"
