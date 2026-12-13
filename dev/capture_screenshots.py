@@ -365,26 +365,40 @@ def capture_ha_screenshots(username: str, password: str) -> None:
             await new Promise(r => setTimeout(r, 700));
         }""")
         card_box = page.locator("#doorshare-shot-wrap doorshare-card")
+        assert page.locator("doorshare-card #openCreateBtn").is_visible(), "Create button missing"
+        assert page.locator("doorshare-card [data-open-key]").count() >= 1, "Expected at least one key tile"
         card_box.screenshot(path=str(OUT_DIR / "ha-card.png"))
         print("Saved", OUT_DIR / "ha-card.png")
 
-        # 5a-modal. Key Details <ha-dialog> modal with QR toggled open
-        page.evaluate("""async () => {
-            const card = document.querySelector("#doorshare-shot-wrap doorshare-card");
-            const tile = card.shadowRoot.querySelector("[data-open-key]");
-            if (tile) tile.click();
-            await new Promise(r => setTimeout(r, 500));
-            const qrBtn = card.shadowRoot.querySelector("#toggleQrBtn");
-            if (qrBtn) qrBtn.click();
-            await new Promise(r => setTimeout(r, 300));
-        }""")
+        # 5a-modal. Story: Open Key Details modal, expand QR, verify close + reopen & HTTP copy
+        page.locator("doorshare-card [data-open-key]").first.click()
+        qr_btn = page.locator("doorshare-card #toggleQrBtn")
+        qr_btn.wait_for(state="visible", timeout=5000)
+        qr_btn.click()
+        page.locator("doorshare-card .qr-reveal img").wait_for(state="visible", timeout=5000)
         page.screenshot(path=str(OUT_DIR / "ha-card-modal.png"))
         print("Saved", OUT_DIR / "ha-card-modal.png")
 
-        # 5b. Example 1: Compact Courier / Quick-Share Card
+        # Close and verify modal opens cleanly a second time via Share button
+        page.keyboard.press("Escape")
+        page.locator("doorshare-card #modal").wait_for(state="detached", timeout=5000)
+        page.locator("doorshare-card [data-share]").first.click()
+        page.locator("doorshare-card #dialogBody").wait_for(state="visible", timeout=5000)
+        copy_btn = page.locator("doorshare-card #copyLinkBtn")
+        if copy_btn.count() > 0:
+            copy_btn.click()
+            page.wait_for_timeout(200)
+            copied_ok = (
+                "Copied" in (copy_btn.text_content() or "")
+                or page.locator("doorshare-card #fallbackUrlInput").count() > 0
+            )
+            assert copied_ok, "HTTP copy fallback did not confirm copy or show URL input"
+        page.keyboard.press("Escape")
+        page.locator("doorshare-card #modal").wait_for(state="detached", timeout=5000)
+
+        # 5b. Story: Compact Courier / Quick-Share Card (create_only, no PIN/note/close btn)
         page.evaluate("""async () => {
             const card = document.querySelector("#doorshare-shot-wrap doorshare-card");
-            card._closeModal();
             card.setConfig({
                 title: "Quick Building Access",
                 doors: ["button.building_entrance"],
@@ -395,13 +409,19 @@ def capture_ha_screenshots(username: str, password: str) -> None:
             });
             await new Promise(r => setTimeout(r, 300));
         }""")
+        assert page.locator("doorshare-card .key-tile").count() == 0, "create_only must hide key list"
         card_box.screenshot(path=str(OUT_DIR / "ha-card-courier.png"))
         print("Saved", OUT_DIR / "ha-card-courier.png")
+        page.locator("doorshare-card #cardHeader").click()
+        page.locator("doorshare-card #createSubmitBtn").wait_for(state="visible", timeout=5000)
+        assert page.locator("doorshare-card #closeModalBtn").count() == 0, "Redundant close button should be removed"
+        assert page.locator("doorshare-card #pinRequired").count() == 0, "PIN toggle should be hidden"
+        page.keyboard.press("Escape")
+        page.locator("doorshare-card #modal").wait_for(state="detached", timeout=5000)
 
-        # 5c. Example 2: Housemate / Shared Tablet Card
+        # 5c. Story: Housemate / Shared Tablet Card (allow_revoke=false, default_pin_required=true)
         page.evaluate("""async () => {
             const card = document.querySelector("#doorshare-shot-wrap doorshare-card");
-            card._closeModal();
             card.setConfig({
                 title: "Guest Keys",
                 doors: ["button.building_entrance", "lock.flat_door"],
@@ -415,6 +435,12 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         }""")
         card_box.screenshot(path=str(OUT_DIR / "ha-card-housemate.png"))
         print("Saved", OUT_DIR / "ha-card-housemate.png")
+        page.locator("doorshare-card [data-open-key]").first.click()
+        page.locator("doorshare-card #dialogBody").wait_for(state="visible", timeout=5000)
+        assert page.locator("doorshare-card [data-revoke]").count() == 0, "Delete should be hidden when allow_revoke=false"
+        page.keyboard.press("Escape")
+        page.locator("doorshare-card #modal").wait_for(state="detached", timeout=5000)
+        print("All Dashboard Card user story assertions passed!")
 
         browser.close()
 

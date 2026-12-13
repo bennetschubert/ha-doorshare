@@ -23,6 +23,8 @@ jobs:
         run: ruff check .
       - name: Type check (mypy)
         run: mypy
+      - name: Check card JS syntax
+        run: node --check custom_components/doorshare/www/doorshare-card.js
       - name: Run unit tests (pytest)
         run: pytest -v
 

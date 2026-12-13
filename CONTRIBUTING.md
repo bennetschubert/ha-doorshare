@@ -60,12 +60,13 @@ With the local dev container running (`docker compose -f dev/docker-compose.yml 
 .venv/bin/python dev/capture_screenshots.py
 ```
 
-This regenerates the guest mobile screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`, `guest-pin-entry.png`, `messenger-preview.png`) and the Home Assistant UI screenshots (`ha-settings.png`, `ha-create-link.png`, `ha-manage-links.png`, `ha-qr-code.png`, `ha-device.png`, `ha-card.png`, `ha-card-courier.png`, `ha-card-housemate.png`). Pass `--guest-only` to regenerate only the offline guest & messenger screenshots.
+This regenerates the guest mobile screenshots (`guest-doors-light.png`, `guest-doors-dark.png`, `guest-pin.png`, `guest-pin-entry.png`, `messenger-preview.png`) and the Home Assistant UI screenshots (`ha-settings.png`, `ha-create-link.png`, `ha-manage-links.png`, `ha-qr-code.png`, `ha-device.png`, `ha-card.png`, `ha-card-modal.png`, `ha-card-courier.png`, `ha-card-housemate.png`), while verifying the dashboard card user stories (modals, QR toggle, HTTP copy fallback, and editor modes). Pass `--guest-only` to regenerate only the offline guest & messenger screenshots.
 
-To regenerate the animated demo (`assets/demo.gif` for `README.md` and `assets/demo.mp4` for social/forum posts — runs offline using Playwright + `ffmpeg`):
+To regenerate the animated demos (`assets/demo.gif`/`.mp4` for the guest flow and `assets/card-demo.gif`/`.mp4` for the dashboard card, using Playwright + `ffmpeg`):
 
 ```bash
 .venv/bin/python dev/generate_demo.py
+.venv/bin/python dev/generate_card_demo.py
 ```
 
 ## Repository Layout
@@ -103,9 +104,9 @@ Translations are one of the easiest and most helpful ways to contribute — no P
 
 - Keep `links.py` and `process_guest_api` free of Home Assistant runtime imports so Tier-1 `pytest` stays instant.
 - Never expose raw link tokens or URLs in Home Assistant entity state attributes.
-- Run `.venv/bin/ruff check . && .venv/bin/mypy && .venv/bin/pytest -v` before opening a PR.
-- If your change updates the guest page or config flow UI, refresh screenshots with `.venv/bin/python dev/capture_screenshots.py`.
-- CI automatically runs `pytest`, `ruff`, `mypy`, `hassfest`, and `hacs/action` on every PR.
+- Run `.venv/bin/ruff check . && .venv/bin/mypy && .venv/bin/pytest -v` before opening a PR (includes `doorshare-card.js` syntax, 6-language translation sync, and diagnostics secret-redaction checks).
+- If your change updates the guest page, config flow, or dashboard card UI, refresh screenshots & verify the card user stories with `.venv/bin/python dev/capture_screenshots.py`.
+- CI automatically runs `pytest`, `ruff`, `mypy`, `node --check`, `hassfest`, and `hacs/action` on every PR.
 
 ## Releasing (Maintainers)
 
