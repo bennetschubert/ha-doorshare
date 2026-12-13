@@ -2,6 +2,13 @@
 
 All notable changes to **DoorShare** are documented in this file.
 
+## [v0.7.2](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.2) — 2026-12-13
+
+### Changed
+- **Smarter Default Door Selection (`custom:doorshare-card`)**:
+  - When no explicit `doors` filter is configured, the card now defaults to actual `lock.*` entities and `cover.*` entities with `device_class` `door`, `garage`, or `gate` instead of listing every `switch`, `button`, or `script` in Home Assistant (`button`/`switch`/`script` entities still work when selected in the card editor or non-admin allowlist).
+  - Pre-populates `doors` in `getStubConfig(hass)` with matching locks/doors when adding a new card and sorts `lock.*` entities first alphabetically.
+
 ## [v0.7.1](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.1) — 2026-12-13
 
 ![DoorShare Dashboard Card demo](https://raw.githubusercontent.com/bennetschubert/ha-doorshare/v0.7.1/assets/card-demo.gif)

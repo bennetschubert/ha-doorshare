@@ -1,7 +1,17 @@
 /**
  * DoorShare Lovelace Dashboard Card (zero-build, native HA theme & visual editor).
  */
-const ALLOWED_DOMAINS = new Set(["lock", "button", "cover", "script", "switch"]);
+const DOOR_COVER_CLASSES = new Set(["door", "garage", "gate"]);
+
+function isDefaultDoorEntity(entityId, stateObj) {
+  const domain = entityId.split(".", 1)[0];
+  if (domain === "lock") return true;
+  if (domain === "cover") {
+    const dc = stateObj && stateObj.attributes && stateObj.attributes.device_class;
+    return DOOR_COVER_CLASSES.has(dc);
+  }
+  return false;
+}
 
 const BACKEND_ERROR_MAP = {
   "DoorShare is not configured": "err_not_configured",
@@ -638,10 +648,16 @@ class DoorShareCard extends HTMLElement {
     };
   }
 
-  static getStubConfig() {
+  static getStubConfig(hass) {
+    const defaultDoors =
+      hass && hass.states
+        ? Object.keys(hass.states)
+            .filter((id) => isDefaultDoorEntity(id, hass.states[id]))
+            .sort()
+        : [];
     return {
       title: "DoorShare",
-      doors: [],
+      doors: defaultDoors,
       display: "both",
     };
   }
@@ -735,29 +751,41 @@ class DoorShareCard extends HTMLElement {
 
   _availableDoors() {
     if (!this._hass) return [];
-    let ids =
-      this._config.doors.length > 0
-        ? this._config.doors
-        : Object.keys(this._hass.states).filter((id) => {
-            const [domain, obj] = id.split(".", 2);
-            return (
-              ALLOWED_DOMAINS.has(domain) &&
-              !(domain === "switch" && obj && obj.startsWith("doorshare_"))
-            );
-          });
+    const hasFilter = this._config.doors.length > 0;
+    let ids;
+    if (hasFilter) {
+      ids = this._config.doors;
+    } else if (Array.isArray(this._allowedDoors)) {
+      ids = this._allowedDoors;
+    } else {
+      ids = Object.keys(this._hass.states).filter((id) =>
+        isDefaultDoorEntity(id, this._hass.states[id])
+      );
+    }
 
     if (Array.isArray(this._allowedDoors)) {
       const allowSet = new Set(this._allowedDoors);
       ids = ids.filter((id) => allowSet.has(id));
     }
 
-    return ids.map((id) => {
+    const items = ids.map((id) => {
       const st = this._hass.states[id];
       return {
         id,
         name: (st && st.attributes && st.attributes.friendly_name) || id,
       };
     });
+
+    if (!hasFilter) {
+      const rank = (id) => {
+        const d = id.split(".", 1)[0];
+        if (d === "lock") return 0;
+        if (d === "cover") return 1;
+        return 2;
+      };
+      items.sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name));
+    }
+    return items;
   }
 
   async _refresh() {
