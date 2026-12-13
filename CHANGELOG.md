@@ -2,6 +2,17 @@
 
 All notable changes to **DoorShare** are documented in this file.
 
+## [v0.7.1](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.1) — 2026-12-13
+
+![DoorShare Dashboard Card demo](https://raw.githubusercontent.com/bennetschubert/ha-doorshare/v0.7.1/assets/card-demo.gif)
+
+### Changed
+- **Compact Tile/Keyring Dashboard Card (`custom:doorshare-card`)**:
+  - Redesigned the dashboard card as a compact Tile-style keyring with native `<ha-icon>`, `<ha-icon-button>`, `<ha-switch>`, `<ha-button>`, and `<ha-dialog>` modals (`+ Hand out key` creation dialog & tap-to-open **Key Details** modal).
+  - Key Details modal now groups the workflow cleanly: status/PIN badges and subtle `Entity` link at the top, clickable door entity chips and validity/usage metadata in the middle, primary **Share…** / **Copy Link** action + expandable **QR code** toggle, and **Delete** / **Pause** controls in the footer.
+  - Improved small-card responsiveness (`@container` compact header button, proper `#cardRoot` scroll height) and theme/accessibility support (`color-mix()`, `color-scheme: light dark`, `:focus-visible`, ARIA labels/alerts).
+- **Translated Backend Errors**: All WebSocket/registry error messages shown by the dashboard card are now localized in all 6 languages (`en`, `de`, `fr`, `es`, `nl`, `it`).
+
 ## [v0.7.0](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.0) — 2026-12-12
 
 ### Added
@@ -15,6 +26,7 @@ All notable changes to **DoorShare** are documented in this file.
   - Added **Allow non-admin Home Assistant users to manage links on dashboards** *(default: OFF)* and **Doors allowed for non-admin users** *(fail-closed allowlist)* under Integration Settings.
   - Enforces both the explicit door allowlist and Home Assistant's `control` entity permissions across all card WebSocket commands (`all` doors on a link must be allowed).
 - **Unique Active Link Labels**: Prevents creating or renaming an active link to a duplicate label (case-insensitive); reusable once expired or revoked.
+- **Credits**: Thanks to **Enrico Raak** (`Kreon87`) for the [Home Assistant Community feedback](https://community.home-assistant.io/t/doorshare-share-temporary-or-permanent-scoped-door-access-via-a-link-no-guest-app-or-ha-login/1038686) that inspired the dashboard card and non-admin housemate access.
 
 ## [v0.6.0](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.6.0) — 2026-12-10
 

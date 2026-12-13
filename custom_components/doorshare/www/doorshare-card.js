@@ -3,6 +3,21 @@
  */
 const ALLOWED_DOMAINS = new Set(["lock", "button", "cover", "script", "switch"]);
 
+const BACKEND_ERROR_MAP = {
+  "DoorShare is not configured": "err_not_configured",
+  "Admin access required": "err_admin_required",
+  "Select at least one door": "err_select_door",
+  "At least one door entity must be selected": "err_select_door",
+  "Unsupported door entity": "err_unsupported_door",
+  "Door not allowed for non-admin users": "err_not_authorized",
+  "Not authorized for all doors on this link": "err_not_authorized",
+  "Select a valid expiration date/time": "err_select_expiry",
+  "valid_until must be after valid_from": "err_expiry_order",
+  "PIN must be 4 to 6 digits": "err_pin_format",
+  "A link with this label already exists": "err_duplicate_label",
+  "Link not found": "err_not_found",
+};
+
 const CARD_STRINGS = {
   en: {
     doors: "Doors",
@@ -23,10 +38,31 @@ const CARD_STRINGS = {
     require_pin: "Require PIN",
     pin: "Initial PIN (optional, 4–6 digits)",
     pin_ph: "Leave empty for guest to choose",
-    create_btn: "Create Link",
+    create_btn: "Create Key",
     creating_btn: "Creating…",
+    hand_out_key: "Hand out key",
+    tap_to_hand_out: "Tap to hand out a virtual key",
+    key_details: "Key details",
+    validity: "Validity",
+    last_used: "Last used",
+    never_used: "Never used",
+    qr_btn: "QR code",
+    open_entity: "Entity",
     err_select_door: "Select at least one door.",
     err_select_expiry: "Select an expiration date and time.",
+    err_expiry_order: "Expiration must be after start time.",
+    err_pin_format: "PIN must be 4 to 6 digits.",
+    err_duplicate_label: "A link with this label already exists.",
+    err_not_configured: "DoorShare is not configured.",
+    err_admin_required: "Admin access required.",
+    err_not_authorized: "You are not authorized for all selected doors.",
+    err_unsupported_door: "Unsupported door entity.",
+    err_not_found: "Link not found.",
+    err_load_links: "Could not load DoorShare links.",
+    err_create_failed: "Failed to create key.",
+    err_share_failed: "Failed to load share link.",
+    err_update_failed: "Failed to update key.",
+    err_revoke_failed: "Failed to delete key.",
     share_btn: "Share…",
     share_short: "Share",
     copy_btn: "Copy Link",
@@ -80,10 +116,31 @@ const CARD_STRINGS = {
     require_pin: "PIN erforderlich",
     pin: "Start-PIN (optional, 4–6 Ziffern)",
     pin_ph: "Leer lassen, Gast wählt selbst",
-    create_btn: "Link erstellen",
+    create_btn: "Schlüssel erstellen",
     creating_btn: "Wird erstellt…",
+    hand_out_key: "Schlüssel ausgeben",
+    tap_to_hand_out: "Tippen, um virtuellen Schlüssel auszugeben",
+    key_details: "Schlüssel-Details",
+    validity: "Gültigkeit",
+    last_used: "Zuletzt genutzt",
+    never_used: "Noch nie genutzt",
+    qr_btn: "QR-Code",
+    open_entity: "Entität",
     err_select_door: "Bitte mindestens eine Tür auswählen.",
     err_select_expiry: "Bitte ein Ablaufdatum angeben.",
+    err_expiry_order: "Das Ablaufdatum muss nach dem Startzeitpunkt liegen.",
+    err_pin_format: "Die PIN muss aus 4 bis 6 Ziffern bestehen.",
+    err_duplicate_label: "Ein Schlüssel mit dieser Bezeichnung existiert bereits.",
+    err_not_configured: "DoorShare ist nicht konfiguriert.",
+    err_admin_required: "Administratorrechte erforderlich.",
+    err_not_authorized: "Keine Berechtigung für alle ausgewählten Türen.",
+    err_unsupported_door: "Nicht unterstützte Tür-Entität.",
+    err_not_found: "Schlüssel nicht gefunden.",
+    err_load_links: "DoorShare-Schlüssel konnten nicht geladen werden.",
+    err_create_failed: "Schlüssel konnte nicht erstellt werden.",
+    err_share_failed: "Freigabe-Link konnte nicht geladen werden.",
+    err_update_failed: "Schlüssel konnte nicht aktualisiert werden.",
+    err_revoke_failed: "Schlüssel konnte nicht gelöscht werden.",
     share_btn: "Teilen…",
     share_short: "Teilen",
     copy_btn: "Link kopieren",
@@ -137,10 +194,31 @@ const CARD_STRINGS = {
     require_pin: "Exiger un code PIN",
     pin: "Code PIN initial (facultatif, 4–6 chiffres)",
     pin_ph: "Laisser vide pour le libre choix",
-    create_btn: "Créer le lien",
+    create_btn: "Créer la clé",
     creating_btn: "Création…",
+    hand_out_key: "Remettre une clé",
+    tap_to_hand_out: "Appuyez pour remettre une clé virtuelle",
+    key_details: "Détails de la clé",
+    validity: "Validité",
+    last_used: "Dernière utilisation",
+    never_used: "Jamais utilisée",
+    qr_btn: "Code QR",
+    open_entity: "Entité",
     err_select_door: "Sélectionnez au moins une porte.",
     err_select_expiry: "Sélectionnez une date et heure d'expiration.",
+    err_expiry_order: "La date d'expiration doit être postérieure au début.",
+    err_pin_format: "Le code PIN doit contenir 4 à 6 chiffres.",
+    err_duplicate_label: "Une clé avec ce nom existe déjà.",
+    err_not_configured: "DoorShare n'est pas configuré.",
+    err_admin_required: "Accès administrateur requis.",
+    err_not_authorized: "Vous n'êtes pas autorisé pour toutes les portes sélectionnées.",
+    err_unsupported_door: "Entité de porte non prise en charge.",
+    err_not_found: "Clé introuvable.",
+    err_load_links: "Impossible de charger les clés DoorShare.",
+    err_create_failed: "Échec de la création de la clé.",
+    err_share_failed: "Impossible de charger le lien de partage.",
+    err_update_failed: "Échec de la mise à jour de la clé.",
+    err_revoke_failed: "Échec de la suppression de la clé.",
     share_btn: "Partager…",
     share_short: "Partager",
     copy_btn: "Copier le lien",
@@ -194,10 +272,31 @@ const CARD_STRINGS = {
     require_pin: "Requerir PIN",
     pin: "PIN inicial (opcional, 4–6 dígitos)",
     pin_ph: "Dejar vacío para que lo elija",
-    create_btn: "Crear enlace",
+    create_btn: "Crear llave",
     creating_btn: "Creando…",
+    hand_out_key: "Entregar llave",
+    tap_to_hand_out: "Toca para entregar una llave virtual",
+    key_details: "Detalles de la llave",
+    validity: "Validez",
+    last_used: "Último uso",
+    never_used: "Nunca usada",
+    qr_btn: "Código QR",
+    open_entity: "Entidad",
     err_select_door: "Selecciona al menos una puerta.",
     err_select_expiry: "Selecciona una fecha y hora de vencimiento.",
+    err_expiry_order: "La fecha de vencimiento debe ser posterior al inicio.",
+    err_pin_format: "El PIN debe tener entre 4 y 6 dígitos.",
+    err_duplicate_label: "Ya existe una llave con esta etiqueta.",
+    err_not_configured: "DoorShare no está configurado.",
+    err_admin_required: "Se requiere acceso de administrador.",
+    err_not_authorized: "No tienes autorización para todas las puertas seleccionadas.",
+    err_unsupported_door: "Entidad de puerta no compatible.",
+    err_not_found: "Llave no encontrada.",
+    err_load_links: "No se pudieron cargar las llaves de DoorShare.",
+    err_create_failed: "No se pudo crear la llave.",
+    err_share_failed: "No se pudo cargar el enlace compartido.",
+    err_update_failed: "No se pudo actualizar la llave.",
+    err_revoke_failed: "No se pudo eliminar la llave.",
     share_btn: "Compartir…",
     share_short: "Compartir",
     copy_btn: "Copiar enlace",
@@ -251,10 +350,31 @@ const CARD_STRINGS = {
     require_pin: "Pincode vereisen",
     pin: "Initiële pincode (optioneel, 4–6 cijfers)",
     pin_ph: "Laat leeg zodat gast zelf kiest",
-    create_btn: "Link maken",
+    create_btn: "Sleutel maken",
     creating_btn: "Bezig met maken…",
+    hand_out_key: "Sleutel uitgeven",
+    tap_to_hand_out: "Tik om een virtuele sleutel uit te geven",
+    key_details: "Sleuteldetails",
+    validity: "Geldigheid",
+    last_used: "Laatst gebruikt",
+    never_used: "Nooit gebruikt",
+    qr_btn: "QR-code",
+    open_entity: "Entiteit",
     err_select_door: "Selecteer minimaal één deur.",
     err_select_expiry: "Selecteer een vervaldatum en -tijd.",
+    err_expiry_order: "Vervaldatum moet na de starttijd liggen.",
+    err_pin_format: "Pincode moet 4 tot 6 cijfers bevatten.",
+    err_duplicate_label: "Er bestaat al een sleutel met deze naam.",
+    err_not_configured: "DoorShare is niet geconfigureerd.",
+    err_admin_required: "Beheerderstoegang vereist.",
+    err_not_authorized: "Geen toegang tot alle geselecteerde deuren.",
+    err_unsupported_door: "Niet-ondersteunde deurentiteit.",
+    err_not_found: "Sleutel niet gevonden.",
+    err_load_links: "Kon DoorShare-sleutels niet laden.",
+    err_create_failed: "Sleutel maken mislukt.",
+    err_share_failed: "Kon deellink niet laden.",
+    err_update_failed: "Sleutel bijwerken mislukt.",
+    err_revoke_failed: "Sleutel verwijderen mislukt.",
     share_btn: "Delen…",
     share_short: "Delen",
     copy_btn: "Link kopiëren",
@@ -308,10 +428,31 @@ const CARD_STRINGS = {
     require_pin: "Richiedi PIN",
     pin: "PIN iniziale (opzionale, 4–6 cifre)",
     pin_ph: "Lascia vuoto per scelta autonoma",
-    create_btn: "Crea link",
+    create_btn: "Crea chiave",
     creating_btn: "Creazione…",
+    hand_out_key: "Consegna chiave",
+    tap_to_hand_out: "Tocca per consegnare una chiave virtuale",
+    key_details: "Dettagli chiave",
+    validity: "Validità",
+    last_used: "Ultimo utilizzo",
+    never_used: "Mai utilizzata",
+    qr_btn: "Codice QR",
+    open_entity: "Entità",
     err_select_door: "Seleziona almeno una porta.",
     err_select_expiry: "Seleziona data e ora di scadenza.",
+    err_expiry_order: "La scadenza deve essere successiva all'inizio.",
+    err_pin_format: "Il PIN deve avere da 4 a 6 cifre.",
+    err_duplicate_label: "Esiste già una chiave con questo nome.",
+    err_not_configured: "DoorShare non è configurato.",
+    err_admin_required: "Accesso amministratore richiesto.",
+    err_not_authorized: "Non sei autorizzato per tutte le porte selezionate.",
+    err_unsupported_door: "Entità porta non supportata.",
+    err_not_found: "Chiave non trovata.",
+    err_load_links: "Impossibile caricare le chiavi DoorShare.",
+    err_create_failed: "Creazione della chiave non riuscita.",
+    err_share_failed: "Impossibile caricare il link di condivisione.",
+    err_update_failed: "Aggiornamento della chiave non riuscito.",
+    err_revoke_failed: "Eliminazione della chiave non riuscita.",
     share_btn: "Condividi…",
     share_short: "Condividi",
     copy_btn: "Copia link",
@@ -381,10 +522,11 @@ class DoorShareCard extends HTMLElement {
     this._links = [];
     this._allowedDoors = null;
     this._selectedDoors = new Set();
-    this._shareBox = null;
+    this._modal = null;
     this._error = "";
     this._loading = false;
     this._loadedOnce = false;
+    this._shellRendered = false;
     this._form = {
       duration: "15m",
       validFrom: "",
@@ -398,6 +540,14 @@ class DoorShareCard extends HTMLElement {
 
   _t(key, vars = {}) {
     return tr(resolveLang(this._hass), key, vars);
+  }
+
+  _formatError(err, fallbackKey) {
+    const msg = err && typeof err.message === "string" ? err.message.trim() : "";
+    if (msg && Object.prototype.hasOwnProperty.call(BACKEND_ERROR_MAP, msg)) {
+      return this._t(BACKEND_ERROR_MAP[msg]);
+    }
+    return msg || this._t(fallbackKey);
   }
 
   static getConfigForm() {
@@ -559,17 +709,15 @@ class DoorShareCard extends HTMLElement {
   }
 
   getCardSize() {
-    let size = 1;
-    if (this._config.show_create_form) size += 3;
-    if (this._config.show_active_links) size += 2;
-    return size;
+    if (!this._config.show_active_links) return 2;
+    return Math.min(6, Math.max(2, 1 + Math.ceil((this._visibleLinks().length || 1) * 0.8)));
   }
 
   getGridOptions() {
-    const minRows = this._config.show_create_form && this._config.show_active_links ? 6 : 4;
+    const minRows = this._config.show_active_links ? 2 : 1;
     return {
       columns: 12,
-      min_columns: 6,
+      min_columns: 4,
       rows: "auto",
       min_rows: minRows,
     };
@@ -624,7 +772,7 @@ class DoorShareCard extends HTMLElement {
         this._selectedDoors.add(doors[0].id);
       }
     } catch (err) {
-      this._error = (err && err.message) || "Could not load DoorShare links.";
+      this._error = this._formatError(err, "err_load_links");
     }
     this._render();
   }
@@ -664,11 +812,6 @@ class DoorShareCard extends HTMLElement {
         payload.valid_until = this._form.validUntil;
       }
       const res = await this._hass.callWS(payload);
-      this._shareBox = {
-        label: res.link.label,
-        url: res.url,
-        qr: res.qr_data_uri,
-      };
       this._form.duration = this._config.default_duration;
       this._form.validFrom = "";
       this._form.validUntil = "";
@@ -676,33 +819,137 @@ class DoorShareCard extends HTMLElement {
       this._form.note = "";
       this._form.pin = "";
       this._form.pinRequired = this._config.default_pin_required;
+      this._modal = {
+        mode: "detail",
+        linkId: res.link.id,
+        share: {
+          label: res.link.label,
+          url: res.url,
+          qr: res.qr_data_uri,
+        },
+        loadingShare: false,
+        showQr: false,
+      };
       await this._refresh();
     } catch (err) {
-      this._error = (err && err.message) || "Failed to create link.";
+      this._error = this._formatError(err, "err_create_failed");
     } finally {
       this._loading = false;
       this._render();
     }
   }
 
-  async _handleShareExisting(linkId) {
+  _openCreateModal() {
+    this._error = "";
+    this._modal = { mode: "create" };
+    this._render();
+  }
+
+  async _openDetailModal(linkId) {
+    const link = this._links.find((l) => l.id === linkId);
+    if (!link) return;
+    this._error = "";
+    this._modal = {
+      mode: "detail",
+      linkId,
+      share: null,
+      loadingShare: true,
+      showQr: false,
+    };
+    this._render();
+    await this._loadShareForModal(linkId);
+  }
+
+  async _loadShareForModal(linkId) {
     if (!this._hass) return;
     try {
       const res = await this._hass.callWS({
         type: "doorshare/get_share",
         link_id: linkId,
       });
-      this._shareBox = {
-        label: res.label,
-        url: res.url,
-        qr: res.qr_data_uri,
-      };
-      this._error = "";
-      this._render();
+      if (this._modal && this._modal.mode === "detail" && this._modal.linkId === linkId) {
+        this._modal.share = {
+          label: res.label,
+          url: res.url,
+          qr: res.qr_data_uri,
+        };
+        this._modal.loadingShare = false;
+        this._renderDialog();
+      }
     } catch (err) {
-      this._error = (err && err.message) || "Failed to load share link.";
-      this._render();
+      if (this._modal && this._modal.mode === "detail" && this._modal.linkId === linkId) {
+        this._modal.loadingShare = false;
+        this._error = this._formatError(err, "err_share_failed");
+        this._renderDialog();
+      }
     }
+  }
+
+  _closeModal() {
+    this._modal = null;
+    this._error = "";
+    const host = this.shadowRoot && this.shadowRoot.getElementById("dialogHost");
+    if (host) {
+      const modal = host.querySelector("#modal");
+      if (modal) {
+        modal.open = false;
+        modal.removeAttribute("open");
+      }
+      host.innerHTML = "";
+    }
+  }
+
+  _doorName(id) {
+    const st = this._hass && this._hass.states ? this._hass.states[id] : null;
+    return (st && st.attributes && st.attributes.friendly_name) || id;
+  }
+
+  _findLinkEntityId(linkId) {
+    if (!this._hass || !this._hass.states) return null;
+    for (const [entityId, st] of Object.entries(this._hass.states)) {
+      if (st && st.attributes && st.attributes.link_id === linkId) {
+        return entityId;
+      }
+    }
+    return null;
+  }
+
+  _openMoreInfo(entityId) {
+    if (!entityId) return;
+    this._closeModal();
+    this.dispatchEvent(
+      new CustomEvent("hass-more-info", {
+        bubbles: true,
+        composed: true,
+        detail: { entityId },
+      })
+    );
+  }
+
+  _formatDt(iso) {
+    if (!iso) return "";
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString(resolveLang(this._hass), {
+        dateStyle: "short",
+        timeStyle: "short",
+      });
+    } catch (_) {
+      return iso;
+    }
+  }
+
+  _keyVisual(item) {
+    if (item.status === "disabled") {
+      return { icon: "mdi:key-remove", tone: "disabled" };
+    }
+    if (!item.pin_required) {
+      return { icon: "mdi:key-alert", tone: "warn" };
+    }
+    if (item.status === "scheduled") {
+      return { icon: "mdi:clock-outline", tone: "scheduled" };
+    }
+    return { icon: "mdi:key-variant", tone: "active" };
   }
 
   async _handleToggle(linkId, enabled) {
@@ -715,7 +962,7 @@ class DoorShareCard extends HTMLElement {
       });
       await this._refresh();
     } catch (err) {
-      this._error = (err && err.message) || "Failed to update link.";
+      this._error = this._formatError(err, "err_update_failed");
       this._render();
     }
   }
@@ -728,12 +975,12 @@ class DoorShareCard extends HTMLElement {
         type: "doorshare/revoke",
         link_id: linkId,
       });
-      if (this._shareBox && this._shareBox.label === label) {
-        this._shareBox = null;
+      if (this._modal && this._modal.linkId === linkId) {
+        this._closeModal();
       }
       await this._refresh();
     } catch (err) {
-      this._error = (err && err.message) || "Failed to revoke link.";
+      this._error = this._formatError(err, "err_revoke_failed");
       this._render();
     }
   }
@@ -759,11 +1006,28 @@ class DoorShareCard extends HTMLElement {
       ta.remove();
     }
     if (ok && btn) {
-      const prev = btn.textContent;
-      btn.textContent = this._t("copied");
-      setTimeout(() => {
-        btn.textContent = prev;
-      }, 2000);
+      const span = btn.querySelector("span");
+      const icon = btn.querySelector("ha-icon");
+      if (span) {
+        const prev = span.textContent;
+        span.textContent = this._t("copied");
+        if (icon) icon.setAttribute("icon", "mdi:check");
+        setTimeout(() => {
+          span.textContent = prev;
+          if (icon) icon.setAttribute("icon", "mdi:content-copy");
+        }, 2000);
+      } else if (icon) {
+        icon.setAttribute("icon", "mdi:check");
+        setTimeout(() => {
+          icon.setAttribute("icon", "mdi:content-copy");
+        }, 2000);
+      } else {
+        const prev = btn.textContent;
+        btn.textContent = this._t("copied");
+        setTimeout(() => {
+          btn.textContent = prev;
+        }, 2000);
+      }
     }
   }
 
@@ -774,41 +1038,232 @@ class DoorShareCard extends HTMLElement {
     } catch (_) {}
   }
 
-  _render() {
-    const doors = this._availableDoors();
-    const visibleLinks = this._visibleLinks();
-    const canNativeShare = typeof navigator.share === "function";
-
+  _ensureShell() {
+    if (this._shellRendered) return;
+    this._shellRendered = true;
     this.shadowRoot.innerHTML = `
       <style>
         :host {
           display: block;
           height: 100%;
+          --ds-icon-size: 36px;
+        }
+        #cardRoot {
+          height: 100%;
         }
         ha-card {
-          padding: 16px;
+          padding: 12px 14px;
           height: 100%;
           display: flex;
           flex-direction: column;
           box-sizing: border-box;
+          gap: 8px;
+          overflow: hidden;
+          container-type: inline-size;
         }
-        .header {
-          font-size: 1.15rem;
+        .card-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          min-height: 40px;
+        }
+        .card-header.clickable {
+          cursor: pointer;
+          border-radius: 10px;
+          padding: 4px;
+          margin: -4px;
+          transition: background-color 150ms ease;
+        }
+        .card-header.clickable:hover {
+          background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+        }
+        .header-main {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 0;
+          flex: 1;
+        }
+        .tile-icon {
+          width: var(--ds-icon-size);
+          height: var(--ds-icon-size);
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          --mdc-icon-size: 20px;
+          background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
+          color: var(--primary-color, #03a9f4);
+        }
+        .tile-icon.active {
+          background: color-mix(in srgb, var(--state-lock-unlocked-color, #43a047) 18%, transparent);
+          color: var(--state-lock-unlocked-color, #43a047);
+        }
+        .tile-icon.warn {
+          background: color-mix(in srgb, var(--warning-color, #d97706) 18%, transparent);
+          color: var(--warning-color, #d97706);
+        }
+        .tile-icon.scheduled {
+          background: color-mix(in srgb, var(--info-color, #039be5) 18%, transparent);
+          color: var(--info-color, #039be5);
+        }
+        .tile-icon.disabled {
+          background: color-mix(in srgb, var(--disabled-text-color, #9e9e9e) 18%, transparent);
+          color: var(--disabled-text-color, #9e9e9e);
+        }
+        .tile-info {
+          min-width: 0;
+          flex: 1;
+        }
+        .tile-primary {
+          font-size: 0.95rem;
           font-weight: 500;
-          margin: 0 0 12px;
           color: var(--primary-text-color);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .tile-secondary {
+          font-size: 0.78rem;
+          color: var(--secondary-text-color);
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 1px;
+        }
+        .add-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          border: none;
+          border-radius: 18px;
+          padding: 7px 12px;
+          font: inherit;
+          font-size: 0.82rem;
+          font-weight: 500;
+          cursor: pointer;
+          flex-shrink: 0;
+          --mdc-icon-size: 16px;
+          background: color-mix(in srgb, var(--primary-color, #03a9f4) 14%, transparent);
+          color: var(--primary-color, #03a9f4);
+        }
+        .add-btn:hover {
+          background: color-mix(in srgb, var(--primary-color, #03a9f4) 22%, transparent);
+        }
+        @container (max-width: 320px) {
+          .add-btn {
+            padding: 7px 9px;
+          }
+          .add-btn span {
+            display: none;
+          }
+        }
+        @container (max-width: 240px) {
+          ha-card {
+            padding: 10px;
+            --ds-icon-size: 30px;
+          }
+          .key-tile {
+            gap: 8px;
+            padding: 6px 8px;
+          }
+        }
+        .links-scroll {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .key-tile {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 8px 10px;
+          border-radius: 12px;
+          border: 1px solid var(--ha-card-border-color, var(--divider-color));
+          background: var(--secondary-background-color);
+          cursor: pointer;
+          transition: background-color 150ms ease, border-color 150ms ease;
+          text-align: left;
+          width: 100%;
+          box-sizing: border-box;
+        }
+        .key-tile:hover {
+          background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
+        }
+        .card-header.clickable:focus-visible,
+        .add-btn:focus-visible,
+        .key-tile:focus-visible,
+        .chip:focus-visible,
+        .door-link:focus-visible,
+        .subtle-link:focus-visible,
+        input:focus-visible,
+        select:focus-visible {
+          outline: 2px solid var(--primary-color, #03a9f4);
+          outline-offset: 2px;
+        }
+        ha-icon-button.row-share-btn {
+          color: var(--secondary-text-color);
+          flex-shrink: 0;
+          --mdc-icon-button-size: 36px;
+          --mdc-icon-size: 18px;
+        }
+        ha-icon-button.row-share-btn:hover {
+          color: var(--primary-text-color);
+        }
+        .badge {
+          display: inline-block;
+          padding: 1px 6px;
+          border-radius: 6px;
+          font-size: 0.7rem;
+          font-weight: 600;
+          line-height: 1.4;
+        }
+        .badge.warn {
+          color: var(--warning-color, #d97706);
+          border: 1px solid var(--warning-color, #d97706);
+        }
+        .badge.ok {
+          color: var(--secondary-text-color);
+          border: 1px solid var(--divider-color);
+        }
+        .empty {
+          font-size: 0.85rem;
+          color: var(--secondary-text-color);
+          padding: 6px 2px;
+        }
+        .error {
+          color: var(--error-color, #db4437);
+          font-size: 0.85rem;
+          margin: 6px 0;
+        }
+
+        /* Dialog content styles */
+        ha-dialog {
+          --mdc-dialog-min-width: min(440px, 92vw);
+          --mdc-dialog-max-width: 480px;
+        }
+        .dlg-body {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          padding-top: 4px;
         }
         .section-label {
           font-size: 0.8rem;
           font-weight: 500;
           color: var(--secondary-text-color);
-          margin: 12px 0 6px;
+          margin: 0 0 6px;
         }
         .chips {
           display: flex;
           flex-wrap: wrap;
           gap: 6px;
-          margin-bottom: 10px;
         }
         .chip {
           border: 1px solid var(--divider-color);
@@ -829,16 +1284,11 @@ class DoorShareCard extends HTMLElement {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
           gap: 8px;
-          margin-bottom: 10px;
         }
         .field {
           display: flex;
           flex-direction: column;
           gap: 4px;
-          margin-bottom: 10px;
-        }
-        .grid .field {
-          margin-bottom: 0;
         }
         .field label {
           font-size: 0.78rem;
@@ -850,169 +1300,312 @@ class DoorShareCard extends HTMLElement {
           box-sizing: border-box;
           padding: 8px 10px;
           border-radius: 8px;
-          border: 1px solid var(--divider-color);
-          background: var(--secondary-background-color);
-          color: var(--primary-text-color);
+          border: 1px solid var(--divider-color, #ccc);
+          background-color: var(--primary-background-color, #fafafa);
+          color: var(--primary-text-color, #212121);
+          color-scheme: light dark;
           font: inherit;
           font-size: 0.9rem;
+        }
+        input::placeholder {
+          color: var(--secondary-text-color);
+          opacity: 0.85;
+        }
+        select option {
+          background-color: var(--card-background-color, var(--primary-background-color, #fff));
+          color: var(--primary-text-color, #212121);
         }
         .pin-row {
           display: flex;
           align-items: center;
+          justify-content: space-between;
           gap: 10px;
-          margin-bottom: 12px;
-          font-size: 0.85rem;
+          font-size: 0.9rem;
           color: var(--primary-text-color);
+          padding: 4px 0;
         }
         .pin-row label {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          white-space: nowrap;
           cursor: pointer;
         }
-        .btn {
-          border: none;
-          border-radius: 8px;
-          padding: 9px 14px;
-          font: inherit;
-          font-size: 0.9rem;
-          font-weight: 500;
-          cursor: pointer;
-          background: var(--primary-color);
-          color: var(--text-primary-color, #fff);
-        }
-        .btn.full { width: 100%; }
-        .btn.secondary {
-          background: var(--secondary-background-color);
-          color: var(--primary-text-color);
-          border: 1px solid var(--divider-color);
-        }
-        .btn.danger {
-          background: transparent;
-          color: var(--error-color, #db4437);
-          border: 1px solid var(--divider-color);
-        }
-        .btn.small {
-          padding: 4px 9px;
-          font-size: 0.8rem;
-        }
-        .btn:disabled { opacity: 0.6; cursor: default; }
-        .error {
-          color: var(--error-color, #db4437);
-          font-size: 0.85rem;
-          margin: 8px 0;
-        }
-        .share-box {
-          margin-top: 14px;
-          padding: 12px;
-          border-radius: 10px;
-          border: 1px solid var(--divider-color);
-          background: var(--secondary-background-color);
-          text-align: center;
-        }
-        .share-title {
-          font-weight: 500;
-          margin-bottom: 8px;
-          color: var(--primary-text-color);
-        }
-        .share-box img {
-          display: block;
-          margin: 0 auto 10px;
-          max-width: 170px;
-        }
-        .share-actions {
-          display: flex;
-          justify-content: center;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-        .divider {
-          height: 1px;
-          background: var(--divider-color);
-          margin: 14px 0 8px;
-        }
-        .links-scroll {
+        ha-button.share-primary {
           flex: 1;
-          min-height: 0;
-          overflow-y: auto;
         }
-        .link-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 8px;
-          padding: 8px 0;
-          border-bottom: 1px solid var(--divider-color);
-        }
-        .link-row:last-child { border-bottom: none; }
-        .link-meta {
-          min-width: 0;
-        }
-        .link-name {
-          font-weight: 500;
-          color: var(--primary-text-color);
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        .link-sub {
-          font-size: 0.78rem;
+        ha-icon-button.action-icon-btn {
+          --mdc-icon-button-size: 40px;
+          --mdc-icon-size: 20px;
           color: var(--secondary-text-color);
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 6px;
-        }
-        .badge {
-          display: inline-block;
-          padding: 1px 6px;
-          border-radius: 6px;
-          font-size: 0.7rem;
-          font-weight: 600;
-          line-height: 1.4;
-        }
-        .badge.warn {
-          color: var(--warning-color, #d97706);
-          border: 1px solid var(--warning-color, #d97706);
-        }
-        .badge.ok {
-          color: var(--secondary-text-color);
-          border: 1px solid var(--divider-color);
-        }
-        .link-actions {
-          display: flex;
-          gap: 6px;
           flex-shrink: 0;
         }
-        .empty {
+        ha-icon-button.action-icon-btn:hover {
+          color: var(--primary-text-color);
+        }
+        ha-icon-button.action-icon-btn.active {
+          color: var(--primary-color);
+        }
+        .share-bar {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-top: 4px;
+        }
+        .qr-reveal {
+          display: flex;
+          justify-content: center;
+          padding: 4px 0 2px;
+        }
+        .qr-reveal img {
+          display: block;
+          max-width: 156px;
+          border-radius: 10px;
+          border: 1px solid var(--divider-color);
+          background: #fff;
+          padding: 8px;
+        }
+        .dlg-manage-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          padding-top: 8px;
+          border-top: 1px solid var(--divider-color);
+        }
+        .meta-list {
+          display: grid;
+          grid-template-columns: auto 1fr;
+          gap: 6px 12px;
           font-size: 0.85rem;
+          align-items: baseline;
+        }
+        .meta-k {
           color: var(--secondary-text-color);
-          padding: 6px 0;
+          font-weight: 500;
+        }
+        .meta-v {
+          color: var(--primary-text-color);
+          word-break: break-word;
+        }
+        .door-links {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .door-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 2px 8px;
+          border-radius: 12px;
+          border: 1px solid var(--divider-color);
+          background: var(--secondary-background-color);
+          color: var(--primary-color);
+          font: inherit;
+          font-size: 0.8rem;
+          font-weight: 500;
+          cursor: pointer;
+          --mdc-icon-size: 13px;
+        }
+        .door-link:hover {
+          background: color-mix(in srgb, var(--primary-color, #03a9f4) 12%, transparent);
+        }
+        .subtle-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          border: none;
+          background: transparent;
+          padding: 2px 4px;
+          color: var(--secondary-text-color);
+          font: inherit;
+          font-size: 0.78rem;
+          cursor: pointer;
+          --mdc-icon-size: 13px;
+        }
+        .subtle-link:hover {
+          color: var(--primary-color);
+          text-decoration: underline;
+        }
+        .dlg-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+          padding-top: 8px;
+          border-top: 1px solid var(--divider-color);
+        }
+        .dlg-footer-left {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
         }
       </style>
+      <div id="cardRoot"></div>
+      <div id="dialogHost"></div>
+    `;
+  }
 
+  _render() {
+    this._ensureShell();
+    this._renderCard();
+    this._renderDialog();
+  }
+
+  _renderCard() {
+    const cardRoot = this.shadowRoot.getElementById("cardRoot");
+    if (!cardRoot) return;
+
+    const visibleLinks = this._visibleLinks();
+    const createOnly = this._config.show_create_form && !this._config.show_active_links;
+    const title = this._config.title || "DoorShare";
+    const subtitle = createOnly
+      ? this._t("tap_to_hand_out")
+      : visibleLinks.length
+        ? this._t("active_links", { count: visibleLinks.length })
+        : this._t("no_active_links");
+
+    cardRoot.innerHTML = `
       <ha-card>
-        ${this._config.title ? `<div class="header">${esc(this._config.title)}</div>` : ""}
+        <div class="card-header ${createOnly ? "clickable" : ""}" id="cardHeader" ${
+          createOnly ? 'role="button" tabindex="0"' : ""
+        }>
+          <div class="header-main">
+            <div class="tile-icon" aria-hidden="true">
+              <ha-icon icon="mdi:key-chain"></ha-icon>
+            </div>
+            <div class="tile-info">
+              <div class="tile-primary">${esc(title)}</div>
+              <div class="tile-secondary">${esc(subtitle)}</div>
+            </div>
+          </div>
+          ${
+            this._config.show_create_form
+              ? `<button type="button" class="add-btn" id="openCreateBtn" aria-label="${esc(
+                  this._t("hand_out_key")
+                )}" title="${esc(this._t("hand_out_key"))}">
+                   <ha-icon icon="mdi:plus" aria-hidden="true"></ha-icon>
+                   <span>${esc(this._t("hand_out_key"))}</span>
+                 </button>`
+              : ""
+          }
+        </div>
 
         ${
-          this._config.show_create_form
-            ? `<form id="createForm">
-          <div class="section-label">${esc(this._t("doors"))}</div>
-          <div class="chips">
-            ${
-              doors.length
-                ? doors
-                    .map(
-                      (d) =>
-                        `<button type="button" class="chip ${
-                          this._selectedDoors.has(d.id) ? "selected" : ""
-                        }" data-door="${esc(d.id)}">${esc(d.name)}</button>`
-                    )
-                    .join("")
-                : `<span class="empty">${esc(this._t("no_doors"))}</span>`
-            }
+          this._error && !this._modal
+            ? `<div class="error" role="alert">${esc(this._error)}</div>`
+            : ""
+        }
+
+        ${
+          this._config.show_active_links
+            ? `<div class="links-scroll">
+                ${
+                  visibleLinks.length
+                    ? visibleLinks
+                        .map((item) => {
+                          const vis = this._keyVisual(item);
+                          const doorNames = Array.isArray(item.doors)
+                            ? item.doors.map((d) => this._doorName(d)).join(", ")
+                            : "";
+                          return `
+                            <div class="key-tile" role="button" tabindex="0" data-open-key="${esc(
+                              item.id
+                            )}">
+                              <div class="tile-icon ${vis.tone}">
+                                <ha-icon icon="${vis.icon}"></ha-icon>
+                              </div>
+                              <div class="tile-info">
+                                <div class="tile-primary">${esc(item.label)}</div>
+                                <div class="tile-secondary">
+                                  <span>${esc(this._t(`status_${item.status}`))}</span>
+                                  ${doorNames ? `<span>· ${esc(doorNames)}</span>` : ""}
+                                  <span>· ${esc(
+                                    this._t("uses", { count: item.use_count })
+                                  )}</span>
+                                  ${
+                                    !item.pin_required
+                                      ? `<span class="badge warn">${esc(
+                                          this._t("no_pin")
+                                        )}</span>`
+                                      : ""
+                                  }
+                                </div>
+                              </div>
+                              <ha-icon-button class="row-share-btn" data-share="${esc(
+                                item.id
+                              )}" label="${esc(this._t("share_short"))}" title="${esc(
+                                this._t("share_short")
+                              )}">
+                                <ha-icon icon="mdi:share-variant"></ha-icon>
+                              </ha-icon-button>
+                            </div>
+                          `;
+                        })
+                        .join("")
+                    : `<div class="empty">${esc(this._t("no_active_links"))}</div>`
+                }
+              </div>`
+            : ""
+        }
+      </ha-card>
+    `;
+
+    this._bindCardEvents();
+  }
+
+  _renderDialog() {
+    const host = this.shadowRoot.getElementById("dialogHost");
+    if (!host) return;
+
+    if (!this._modal) {
+      if (host.firstChild) {
+        host.innerHTML = "";
+      }
+      return;
+    }
+
+    let modal = host.querySelector("#modal");
+    if (!modal) {
+      host.innerHTML = `<ha-dialog id="modal"><div id="dialogBody"></div></ha-dialog>`;
+      modal = host.querySelector("#modal");
+      const onDismiss = () => {
+        if (this._modal !== null) {
+          this._modal = null;
+          this._error = "";
+          host.innerHTML = "";
+          this._renderCard();
+        }
+      };
+      modal.addEventListener("closed", onDismiss);
+      modal.addEventListener("wa-after-hide", onDismiss);
+    }
+    const body = modal.querySelector("#dialogBody");
+    if (!body) return;
+
+    const canNativeShare = typeof navigator.share === "function";
+
+    if (this._modal.mode === "create") {
+      const doors = this._availableDoors();
+      modal.heading = this._t("hand_out_key");
+      body.innerHTML = `
+        <form id="createForm" class="dlg-body">
+          <div>
+            <div class="section-label">${esc(this._t("doors"))}</div>
+            <div class="chips" role="group" aria-label="${esc(this._t("doors"))}">
+              ${
+                doors.length
+                  ? doors
+                      .map(
+                        (d) =>
+                          `<button type="button" class="chip ${
+                            this._selectedDoors.has(d.id) ? "selected" : ""
+                          }" aria-pressed="${
+                            this._selectedDoors.has(d.id) ? "true" : "false"
+                          }" data-door="${esc(d.id)}">${esc(d.name)}</button>`
+                      )
+                      .join("")
+                  : `<span class="empty">${esc(this._t("no_doors"))}</span>`
+              }
+            </div>
           </div>
 
           <div class="grid">
@@ -1066,147 +1659,254 @@ class DoorShareCard extends HTMLElement {
           ${
             this._config.show_note
               ? `<div class="field">
-            <label for="note">${esc(this._t("note"))}</label>
-            <input id="note" type="text" maxlength="200" placeholder="${esc(
-              this._t("note_ph")
-            )}" value="${esc(this._form.note)}">
-          </div>`
+                  <label for="note">${esc(this._t("note"))}</label>
+                  <input id="note" type="text" maxlength="200" placeholder="${esc(
+                    this._t("note_ph")
+                  )}" value="${esc(this._form.note)}">
+                </div>`
               : ""
           }
 
           ${
             this._config.show_pin
               ? `<div class="pin-row">
-            <label>
-              <input id="pinRequired" type="checkbox" ${
-                this._form.pinRequired ? "checked" : ""
-              }>
-              ${esc(this._t("require_pin"))}
-            </label>
-          </div>
-          ${
-            this._form.pinRequired
-              ? `<div class="field">
-                  <label for="pin">${esc(this._t("pin"))}</label>
-                  <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="${esc(
-                    this._t("pin_ph")
-                  )}" value="${esc(this._form.pin)}">
-                </div>`
-              : ""
-          }`
+                  <label for="pinRequired">${esc(this._t("require_pin"))}</label>
+                  <ha-switch id="pinRequired" ${
+                    this._form.pinRequired ? "checked" : ""
+                  }></ha-switch>
+                </div>
+                ${
+                  this._form.pinRequired
+                    ? `<div class="field">
+                        <label for="pin">${esc(this._t("pin"))}</label>
+                        <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="${esc(
+                          this._t("pin_ph")
+                        )}" value="${esc(this._form.pin)}">
+                      </div>`
+                    : ""
+                }`
               : ""
           }
 
-          <button class="btn full" type="submit" ${this._loading ? "disabled" : ""}>
-            ${esc(this._loading ? this._t("creating_btn") : this._t("create_btn"))}
-          </button>
-        </form>`
-            : ""
-        }
+          ${this._error ? `<div class="error" role="alert">${esc(this._error)}</div>` : ""}
 
-        ${this._error ? `<div class="error">${esc(this._error)}</div>` : ""}
+          <div class="dlg-footer">
+            <ha-button appearance="plain" id="closeModalBtn">${esc(
+              this._t("close_btn")
+            )}</ha-button>
+            <ha-button appearance="filled" id="createSubmitBtn" ${
+              this._loading ? "disabled" : ""
+            }>${esc(
+              this._loading ? this._t("creating_btn") : this._t("create_btn")
+            )}</ha-button>
+          </div>
+        </form>
+      `;
+    } else if (this._modal.mode === "detail") {
+      const link = this._links.find((l) => l.id === this._modal.linkId);
+      if (!link) {
+        this._closeModal();
+        return;
+      }
+      modal.heading = link.label || this._t("key_details");
+      const doorItems = Array.isArray(link.doors) ? link.doors : [];
+      const doorsHtml = doorItems.length
+        ? `<div class="door-links">${doorItems
+            .map((d) => {
+              const name = this._doorName(d);
+              const exists = Boolean(this._hass && this._hass.states && this._hass.states[d]);
+              return exists
+                ? `<button type="button" class="door-link" data-more-info="${esc(d)}">
+                     <span>${esc(name)}</span>
+                     <ha-icon icon="mdi:open-in-new"></ha-icon>
+                   </button>`
+                : `<span>${esc(name)}</span>`;
+            })
+            .join("")}</div>`
+        : "-";
+      const linkEntityId = this._findLinkEntityId(link.id);
+      const validityText = link.valid_until
+        ? `${this._formatDt(link.valid_from)} → ${this._formatDt(link.valid_until)}`
+        : this._t("dur_permanent");
+      const lastUsedText = link.last_used_at
+        ? this._formatDt(link.last_used_at)
+        : this._t("never_used");
+      const share = this._modal.share;
 
-        ${
-          this._shareBox
-            ? `
-          <div class="share-box">
-            <div class="share-title">${esc(this._shareBox.label)}</div>
+      body.innerHTML = `
+        <div class="dlg-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <span class="badge ok">${esc(this._t(`status_${link.status}`))}</span>
+              ${
+                !link.pin_required
+                  ? `<span class="badge warn">${esc(this._t("no_pin"))}</span>`
+                  : link.pin_state === "pending"
+                    ? `<span class="badge ok">${esc(this._t("pin_pending"))}</span>`
+                    : `<span class="badge ok">${esc(this._t("pin_set"))}</span>`
+              }
+            </div>
             ${
-              this._shareBox.qr
-                ? `<img src="${this._shareBox.qr}" alt="QR Code">`
+              linkEntityId
+                ? `<button type="button" class="subtle-link" data-more-info="${esc(
+                    linkEntityId
+                  )}"><span>${esc(
+                    this._t("open_entity")
+                  )}</span><ha-icon icon="mdi:open-in-new"></ha-icon></button>`
                 : ""
             }
-            <div class="share-actions">
-              ${
-                canNativeShare
-                  ? `<button type="button" class="btn" id="nativeShareBtn">${esc(
-                      this._t("share_btn")
-                    )}</button>`
-                  : ""
-              }
-              <button type="button" class="btn ${
-                canNativeShare ? "secondary" : ""
-              }" id="copyLinkBtn">${esc(this._t("copy_btn"))}</button>
-              <button type="button" class="btn secondary" id="closeShareBtn">${esc(
-                this._t("close_btn")
-              )}</button>
-            </div>
           </div>
-        `
-            : ""
-        }
 
-        ${
-          this._config.show_active_links
-            ? `
-          ${this._config.show_create_form ? `<div class="divider"></div>` : ""}
-          <div class="section-label">${esc(
-            this._t("active_links", { count: visibleLinks.length })
-          )}</div>
-          <div class="links-scroll">
+          <div class="meta-list">
+            <div class="meta-k">${esc(this._t("doors"))}</div>
+            <div class="meta-v">${doorsHtml}</div>
+            <div class="meta-k">${esc(this._t("validity"))}</div>
+            <div class="meta-v">${esc(validityText)}</div>
+            <div class="meta-k">${esc(this._t("last_used"))}</div>
+            <div class="meta-v">${esc(lastUsedText)} (${esc(
+              this._t("uses", { count: link.use_count })
+            )})</div>
+            ${
+              link.note
+                ? `<div class="meta-k">${esc(this._t("note"))}</div>
+                   <div class="meta-v">${esc(link.note)}</div>`
+                : ""
+            }
+          </div>
+
+          ${this._error ? `<div class="error" role="alert">${esc(this._error)}</div>` : ""}
+
+          <div class="share-bar">
+            ${
+              canNativeShare
+                ? `<ha-button appearance="filled" class="share-primary" id="nativeShareBtn" ${
+                    !share ? "disabled" : ""
+                  }>
+                     <ha-icon slot="start" icon="mdi:share-variant"></ha-icon>
+                     <span>${esc(this._t("share_btn"))}</span>
+                   </ha-button>`
+                : `<ha-button appearance="filled" class="share-primary" id="copyLinkBtn" ${
+                    !share ? "disabled" : ""
+                  }>
+                     <ha-icon slot="start" icon="mdi:content-copy"></ha-icon>
+                     <span>${esc(this._t("copy_btn"))}</span>
+                   </ha-button>`
+            }
+            ${
+              !share || share.qr
+                ? `<ha-icon-button class="action-icon-btn ${
+                    this._modal.showQr ? "active" : ""
+                  }" id="toggleQrBtn" label="${esc(
+                    this._t("qr_btn")
+                  )}" title="${esc(this._t("qr_btn"))}" aria-expanded="${
+                    this._modal.showQr ? "true" : "false"
+                  }" ${!share ? "disabled" : ""}>
+                     <ha-icon icon="mdi:qrcode"></ha-icon>
+                   </ha-icon-button>`
+                : ""
+            }
+          </div>
+
           ${
-            visibleLinks.length
-              ? visibleLinks
-                  .map(
-                    (item) => `
-              <div class="link-row">
-                <div class="link-meta">
-                  <div class="link-name">${esc(item.label)}</div>
-                  <div class="link-sub">
-                    <span>${esc(
-                      this._t(`status_${item.status}`)
-                    )} · ${esc(this._t("uses", { count: item.use_count }))}</span>
+            this._modal.showQr && share && share.qr
+              ? `<div class="qr-reveal"><img src="${share.qr}" alt="QR Code"></div>`
+              : ""
+          }
+
+          ${
+            this._config.allow_toggle || this._config.allow_revoke
+              ? `<div class="dlg-manage-footer">
+                  <div>
                     ${
-                      !item.pin_required
-                        ? `<span class="badge warn">${esc(this._t("no_pin"))}</span>`
-                        : item.pin_state === "pending"
-                          ? `<span class="badge ok">${esc(this._t("pin_pending"))}</span>`
-                          : `<span class="badge ok">${esc(this._t("pin_set"))}</span>`
+                      this._config.allow_revoke
+                        ? `<ha-button appearance="plain" variant="danger" data-revoke="${esc(
+                            link.id
+                          )}" data-label="${esc(link.label)}">
+                             <ha-icon slot="start" icon="mdi:delete-outline"></ha-icon>
+                             <span>${esc(this._t("delete_btn"))}</span>
+                           </ha-button>`
+                        : ""
                     }
                   </div>
-                </div>
-                <div class="link-actions">
-                  <button type="button" class="btn secondary small" data-share="${esc(
-                    item.id
-                  )}">${esc(this._t("share_short"))}</button>
-                  ${
-                    this._config.allow_toggle
-                      ? `<button type="button" class="btn secondary small" data-toggle="${esc(
-                          item.id
-                        )}" data-enabled="${item.enabled ? "0" : "1"}">${esc(
-                          item.enabled ? this._t("pause_btn") : this._t("enable_btn")
-                        )}</button>`
-                      : ""
-                  }
-                  ${
-                    this._config.allow_revoke
-                      ? `<button type="button" class="btn danger small" data-revoke="${esc(
-                          item.id
-                        )}" data-label="${esc(item.label)}">${esc(
-                          this._t("delete_btn")
-                        )}</button>`
-                      : ""
-                  }
-                </div>
-              </div>
-            `
-                  )
-                  .join("")
-              : `<div class="empty">${esc(this._t("no_active_links"))}</div>`
+                  <div>
+                    ${
+                      this._config.allow_toggle
+                        ? `<ha-button appearance="plain" data-toggle="${esc(
+                            link.id
+                          )}" data-enabled="${link.enabled ? "0" : "1"}">
+                             <ha-icon slot="start" icon="${
+                               link.enabled
+                                 ? "mdi:pause-circle-outline"
+                                 : "mdi:play-circle-outline"
+                             }"></ha-icon>
+                             <span>${esc(
+                               link.enabled
+                                 ? this._t("pause_btn")
+                                 : this._t("enable_btn")
+                             )}</span>
+                           </ha-button>`
+                        : ""
+                    }
+                  </div>
+                </div>`
+              : ""
           }
-          </div>
-        `
-            : ""
-        }
-      </ha-card>
-    `;
+        </div>
+      `;
+    }
 
-    this._bindEvents();
+    modal.open = true;
+    modal.setAttribute("open", "");
+    this._bindDialogEvents();
   }
 
-  _bindEvents() {
+  _bindCardEvents() {
     const root = this.shadowRoot;
-    root.querySelectorAll("[data-door]").forEach((btn) => {
+    const openCreateBtn = root.getElementById("openCreateBtn");
+    if (openCreateBtn) {
+      openCreateBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this._openCreateModal();
+      });
+    }
+    const cardHeader = root.getElementById("cardHeader");
+    if (cardHeader && this._config.show_create_form && !this._config.show_active_links) {
+      cardHeader.addEventListener("click", () => this._openCreateModal());
+      cardHeader.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          this._openCreateModal();
+        }
+      });
+    }
+    root.querySelectorAll("[data-open-key]").forEach((tile) => {
+      const linkId = tile.getAttribute("data-open-key");
+      tile.addEventListener("click", () => this._openDetailModal(linkId));
+      tile.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          this._openDetailModal(linkId);
+        }
+      });
+    });
+    root.querySelectorAll("[data-share]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this._openDetailModal(btn.getAttribute("data-share"));
+      });
+    });
+  }
+
+  _bindDialogEvents() {
+    const body = this.shadowRoot.getElementById("dialogBody");
+    if (!body) return;
+
+    const closeBtn = body.querySelector("#closeModalBtn");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => this._closeModal());
+    }
+
+    body.querySelectorAll("[data-door]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-door");
         if (this._selectedDoors.has(id)) {
@@ -1214,63 +1914,64 @@ class DoorShareCard extends HTMLElement {
         } else {
           this._selectedDoors.add(id);
         }
-        this._render();
+        this._renderDialog();
       });
     });
 
-    const dur = root.getElementById("duration");
+    const dur = body.querySelector("#duration");
     if (dur) {
       dur.addEventListener("change", (e) => {
         this._form.duration = e.target.value;
-        this._render();
+        this._renderDialog();
       });
     }
-    const vf = root.getElementById("validFrom");
+    const vf = body.querySelector("#validFrom");
     if (vf) vf.addEventListener("input", (e) => (this._form.validFrom = e.target.value));
-    const vu = root.getElementById("validUntil");
+    const vu = body.querySelector("#validUntil");
     if (vu) vu.addEventListener("input", (e) => (this._form.validUntil = e.target.value));
-    const lbl = root.getElementById("label");
+    const lbl = body.querySelector("#label");
     if (lbl) lbl.addEventListener("input", (e) => (this._form.label = e.target.value));
-    const note = root.getElementById("note");
+    const note = body.querySelector("#note");
     if (note) note.addEventListener("input", (e) => (this._form.note = e.target.value));
-    const pinReq = root.getElementById("pinRequired");
+    const pinReq = body.querySelector("#pinRequired");
     if (pinReq) {
       pinReq.addEventListener("change", (e) => {
         this._form.pinRequired = e.target.checked;
         if (!this._form.pinRequired) this._form.pin = "";
-        this._render();
+        this._renderDialog();
       });
     }
-    const pin = root.getElementById("pin");
+    const pin = body.querySelector("#pin");
     if (pin) pin.addEventListener("input", (e) => (this._form.pin = e.target.value));
 
-    const form = root.getElementById("createForm");
+    const form = body.querySelector("#createForm");
     if (form) form.addEventListener("submit", (e) => this._handleCreate(e));
+    const submitBtn = body.querySelector("#createSubmitBtn");
+    if (submitBtn) submitBtn.addEventListener("click", (e) => this._handleCreate(e));
 
-    const copyBtn = root.getElementById("copyLinkBtn");
-    if (copyBtn && this._shareBox) {
-      copyBtn.addEventListener("click", () => this._copyUrl(this._shareBox.url, copyBtn));
+    const share = this._modal && this._modal.share;
+    const copyBtn = body.querySelector("#copyLinkBtn");
+    if (copyBtn && share) {
+      copyBtn.addEventListener("click", () => this._copyUrl(share.url, copyBtn));
     }
-    const shareBtn = root.getElementById("nativeShareBtn");
-    if (shareBtn && this._shareBox) {
-      shareBtn.addEventListener("click", () =>
-        this._nativeShare(this._shareBox.url, this._shareBox.label)
-      );
+    const shareBtn = body.querySelector("#nativeShareBtn");
+    if (shareBtn && share) {
+      shareBtn.addEventListener("click", () => this._nativeShare(share.url, share.label));
     }
-    const closeBtn = root.getElementById("closeShareBtn");
-    if (closeBtn) {
-      closeBtn.addEventListener("click", () => {
-        this._shareBox = null;
-        this._render();
+    const qrBtn = body.querySelector("#toggleQrBtn");
+    if (qrBtn && this._modal) {
+      qrBtn.addEventListener("click", () => {
+        this._modal.showQr = !this._modal.showQr;
+        this._renderDialog();
       });
     }
 
-    root.querySelectorAll("[data-share]").forEach((btn) => {
+    body.querySelectorAll("[data-more-info]").forEach((btn) => {
       btn.addEventListener("click", () =>
-        this._handleShareExisting(btn.getAttribute("data-share"))
+        this._openMoreInfo(btn.getAttribute("data-more-info"))
       );
     });
-    root.querySelectorAll("[data-toggle]").forEach((btn) => {
+    body.querySelectorAll("[data-toggle]").forEach((btn) => {
       btn.addEventListener("click", () =>
         this._handleToggle(
           btn.getAttribute("data-toggle"),
@@ -1278,7 +1979,7 @@ class DoorShareCard extends HTMLElement {
         )
       );
     });
-    root.querySelectorAll("[data-revoke]").forEach((btn) => {
+    body.querySelectorAll("[data-revoke]").forEach((btn) => {
       btn.addEventListener("click", () =>
         this._handleRevoke(
           btn.getAttribute("data-revoke"),

@@ -363,17 +363,28 @@ def capture_ha_screenshots(username: str, password: str) -> None:
             wrap.appendChild(card);
             document.body.appendChild(wrap);
             await new Promise(r => setTimeout(r, 700));
-            const shareBtn = card.shadowRoot.querySelector("[data-share]");
-            if (shareBtn) shareBtn.click();
-            await new Promise(r => setTimeout(r, 500));
         }""")
         card_box = page.locator("#doorshare-shot-wrap doorshare-card")
         card_box.screenshot(path=str(OUT_DIR / "ha-card.png"))
         print("Saved", OUT_DIR / "ha-card.png")
 
+        # 5a-modal. Key Details <ha-dialog> modal with QR toggled open
+        page.evaluate("""async () => {
+            const card = document.querySelector("#doorshare-shot-wrap doorshare-card");
+            const tile = card.shadowRoot.querySelector("[data-open-key]");
+            if (tile) tile.click();
+            await new Promise(r => setTimeout(r, 500));
+            const qrBtn = card.shadowRoot.querySelector("#toggleQrBtn");
+            if (qrBtn) qrBtn.click();
+            await new Promise(r => setTimeout(r, 300));
+        }""")
+        page.screenshot(path=str(OUT_DIR / "ha-card-modal.png"))
+        print("Saved", OUT_DIR / "ha-card-modal.png")
+
         # 5b. Example 1: Compact Courier / Quick-Share Card
         page.evaluate("""async () => {
             const card = document.querySelector("#doorshare-shot-wrap doorshare-card");
+            card._closeModal();
             card.setConfig({
                 title: "Quick Building Access",
                 doors: ["button.building_entrance"],
@@ -382,8 +393,6 @@ def capture_ha_screenshots(username: str, password: str) -> None:
                 show_note: false,
                 show_pin: false,
             });
-            card._shareBox = null;
-            card._render();
             await new Promise(r => setTimeout(r, 300));
         }""")
         card_box.screenshot(path=str(OUT_DIR / "ha-card-courier.png"))
@@ -392,6 +401,7 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         # 5c. Example 2: Housemate / Shared Tablet Card
         page.evaluate("""async () => {
             const card = document.querySelector("#doorshare-shot-wrap doorshare-card");
+            card._closeModal();
             card.setConfig({
                 title: "Guest Keys",
                 doors: ["button.building_entrance", "lock.flat_door"],
@@ -401,8 +411,6 @@ def capture_ha_screenshots(username: str, password: str) -> None:
                 allow_revoke: false,
                 show_all_links: true,
             });
-            card._shareBox = null;
-            card._render();
             await new Promise(r => setTimeout(r, 300));
         }""")
         card_box.screenshot(path=str(OUT_DIR / "ha-card-housemate.png"))
