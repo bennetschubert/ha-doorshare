@@ -22,7 +22,7 @@ Because DoorShare exposes native Home Assistant **events**, **services**, and **
 - `doorshare_pin_locked_out` (`link_id`, `label`)
 - `doorshare_access_denied` (`link_id`, `label`, `reason`: `expired` | `disabled` | `not_yet_valid`)
 
-## 3. Dynamic Link Creation & External Tools (`doorshare.create_link`, `doorshare.list_links`)
+## 3. Services (`doorshare.create_link`, `doorshare.list_links`)
 
 The admin-only `doorshare.create_link` service returns `{ id, url, label, doors, valid_from, valid_until, pin_required, note }`, and `doorshare.list_links` returns secret-free metadata for active/scheduled links (ideal for calendar/booking sync). See **[External Integrations & Automation Recipes](integrations.md)** for copy-paste recipes covering:
 - **Home Assistant REST API** (`curl`, **n8n**, **Node-RED**)

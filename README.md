@@ -127,9 +127,16 @@ Detailed guides live in [`docs/`](https://github.com/bennetschubert/ha-doorshare
 - **[Dashboard Card (`custom:doorshare-card`)](https://github.com/bennetschubert/ha-doorshare/blob/main/docs/dashboard-card.md)** — compact Keyring card, native `<ha-dialog>` modals, visual editor options, YAML examples, and opt-in non-admin housemate access.
 - **[Automations, Blueprints & Services](https://github.com/bennetschubert/ha-doorshare/blob/main/docs/automations.md)** — 1-click Blueprints (activity alerts, calendar guest links, doorbell instant links), native `doorshare_*` events, and `doorshare.create_link` / `list_links`.
 - **[External Integrations & Recipes](https://github.com/bennetschubert/ha-doorshare/blob/main/docs/integrations.md)** — HA REST API (`curl`, **n8n**, **Node-RED**), Apple Shortcuts / iOS Action Button, and Dashboard 1-tap buttons.
-- **[Security & Troubleshooting](https://github.com/bennetschubert/ha-doorshare/blob/main/docs/security.md)** — HTTPS & reverse-proxy (`trusted_proxies`) setup, cryptography & browser hardening, common issues, and diagnostics.
+- **[Security](https://github.com/bennetschubert/ha-doorshare/blob/main/docs/security.md)** — HTTPS & reverse-proxy (`trusted_proxies`) setup, cryptography, and browser hardening.
 
 See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
+
+## Troubleshooting
+
+- **Guest link shows "Connection Error" or doesn't load on mobile data**: Verify your Home Assistant instance is reachable remotely over HTTPS (Nabu Casa, Cloudflare Tunnel, or reverse proxy) and that **Public base URL** (if set manually in *Configure → Integration settings*) matches that URL.
+- **Guest sees "Link Unavailable"**: The link is either expired, disabled via its `Enabled` switch, or revoked. Check the link's **Activity / Logbook** or Home Assistant's global Logbook for `Blocked attempt on …`.
+- **Recipient forgot their PIN**: On the **DoorShare** integration page, click **⚙️** on the link's subentry row and enable **Reset PIN** (they can choose a new PIN on next open).
+- **Reporting a bug**: Go to **Settings → Devices & Services → DoorShare → ⋮ → Download diagnostics** to attach a secret-free diagnostics snapshot (tokens, PIN hashes, and cookies are never included).
 
 ## Removal
 

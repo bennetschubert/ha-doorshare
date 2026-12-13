@@ -1,4 +1,4 @@
-# Security & Troubleshooting
+# Security
 
 ## Security Architecture
 
@@ -14,9 +14,13 @@ Because the guest page (`/doorshare#<token>`) and API (`/api/doorshare`) are ser
 
 See [SECURITY.md](../SECURITY.md) for private vulnerability reporting instructions.
 
-## Troubleshooting
+## Reverse Proxy Setup
 
-- **Guest link shows "Connection Error" or doesn't load on mobile data**: Verify your Home Assistant instance is reachable remotely over HTTPS and that **Public base URL** (if set manually in *Configure → Integration settings*) matches that URL.
-- **Guest sees "Link Unavailable"**: The link is either expired, disabled via its `Enabled` switch, or revoked. Check the link's **Activity / Logbook** or Home Assistant's global Logbook for `Blocked attempt on …`.
-- **Recipient forgot their PIN**: On the **DoorShare** integration page, click **⚙️** on the link's subentry row and enable **Reset PIN** (they can choose a new PIN on next open).
-- **Reporting a bug**: Go to **Settings → Devices & Services → DoorShare → ⋮ → Download diagnostics** to attach a secret-free diagnostics snapshot (tokens, PIN hashes, and cookies are never included).
+If Home Assistant runs behind Nginx, Caddy, Traefik, or Cloudflare, ensure `http` trusts your proxy so DoorShare's rate limiter sees real guest IPs:
+
+```yaml
+http:
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 172.30.33.0/24  # Replace with your proxy / Docker subnet
+```

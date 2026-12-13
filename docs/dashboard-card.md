@@ -1,5 +1,7 @@
 # Dashboard Card (`custom:doorshare-card`)
 
+## Overview & Visual Editor
+
 DoorShare automatically registers a native, responsive **Dashboard Card** (no manual Lovelace resource setup required). To add it, open any dashboard → **Edit Dashboard (✎)** → **+ Add Card** → search for **DoorShare**.
 
 It is designed as a compact, native-feeling **keyring card** on your dashboard:
