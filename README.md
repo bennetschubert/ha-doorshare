@@ -136,6 +136,7 @@ See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
 - **Guest link shows "Connection Error" or doesn't load on mobile data**: Verify your Home Assistant instance is reachable remotely over HTTPS (Nabu Casa, Cloudflare Tunnel, or reverse proxy) and that **Public base URL** (if set manually in *Configure → Integration settings*) matches that URL.
 - **Guest sees "Link Unavailable"**: The link is either expired, disabled via its `Enabled` switch, or revoked. Check the link's **Activity / Logbook** or Home Assistant's global Logbook for `Blocked attempt on …`.
 - **Recipient forgot their PIN**: On the **DoorShare** integration page, click **⚙️** on the link's subentry row and enable **Reset PIN** (they can choose a new PIN on next open).
+- **Housemate sees "No door entities available", "Admin access required", or "not authorized" on the Dashboard Card**: Non-admin sharing is disabled by default. An administrator must open **Settings → Devices & Services → DoorShare → Configure (⚙️)**, enable **Allow non-admin Home Assistant users to manage links on dashboards**, and select the allowed doors under **Doors allowed for non-admin users** (the housemate must also have Home Assistant `control` permission for those entities).
 - **Reporting a bug**: Go to **Settings → Devices & Services → DoorShare → ⋮ → Download diagnostics** to attach a secret-free diagnostics snapshot (tokens, PIN hashes, and cookies are never included).
 
 ## Removal
