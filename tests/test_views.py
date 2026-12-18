@@ -535,3 +535,68 @@ def test_ip_rate_limiter_counts_wrong_pins_and_disallowed_doors() -> None:
     )
     assert blocked.status == 429
     assert blocked.payload == {"ok": False, "status": "rate_limited"}
+
+
+def test_executor_only_runs_pin_hash_and_verify() -> None:
+    """Ensure only pure scrypt functions run in the executor, never registry state."""
+    from custom_components.doorshare.links import hash_pin, verify_pin_hash
+
+    reg = LinkRegistry()
+    link = reg.create_link(
+        label="Guest", doors=["button.building_entrance"], pin_required=True
+    )
+    lim = IpRateLimiter()
+    executor_fns: list[object] = []
+
+    async def fake_run_blocking(fn, *args):  # type: ignore[no-untyped-def]
+        executor_fns.append(fn)
+        return fn(*args)
+
+    async def noop_open(link: ShareLink, door: str) -> None:
+        return None
+
+    async def noop_alert(link: ShareLink) -> None:
+        return None
+
+    async def noop_save() -> None:
+        return None
+
+    headers = {"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8123"}
+
+    res_set = _run(
+        process_guest_api(
+            headers=headers,
+            host="localhost:8123",
+            client_ip="1.2.3.4",
+            device_cookie=None,
+            body={"action": "set_pin", "token": link.token, "pin": "2468"},
+            registry=reg,
+            rate_limiter=lim,
+            resolve_doors=lambda ids: [{"id": d, "name": d} for d in ids],
+            on_open=noop_open,
+            on_alert=noop_alert,
+            on_save=noop_save,
+            run_blocking=fake_run_blocking,
+        )
+    )
+    assert res_set.status == 200
+    assert executor_fns == [hash_pin]
+
+    res_verify = _run(
+        process_guest_api(
+            headers=headers,
+            host="localhost:8123",
+            client_ip="1.2.3.4",
+            device_cookie=None,
+            body={"action": "verify_pin", "token": link.token, "pin": "2468"},
+            registry=reg,
+            rate_limiter=lim,
+            resolve_doors=lambda ids: [{"id": d, "name": d} for d in ids],
+            on_open=noop_open,
+            on_alert=noop_alert,
+            on_save=noop_save,
+            run_blocking=fake_run_blocking,
+        )
+    )
+    assert res_verify.status == 200
+    assert executor_fns == [hash_pin, verify_pin_hash]

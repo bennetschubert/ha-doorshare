@@ -2,6 +2,12 @@
 
 All notable changes to **DoorShare** are documented in this file.
 
+## [v0.7.4](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.4) — 2026-12-18
+
+### Fixed
+- **Executor-Offloaded PIN Hashing & Thread-Safe Registry**: Offloaded only pure `scrypt` `hash_pin` and `verify_pin_hash` calls to Home Assistant's executor across link creation, updates, subentry config flows, WebSocket commands, services, and guest PIN endpoints—keeping all `LinkRegistry` / `ShareLink` state mutations strictly on the event loop.
+- **Privacy in Diagnostics**: Removed guest `label` values from `diagnostics.py` output so personal guest names are never included in diagnostics snapshots.
+
 ## [v0.7.3](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.3) — 2026-12-13
 
 ### Fixed

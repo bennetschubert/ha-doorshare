@@ -100,6 +100,8 @@ def test_diagnostics_never_leaks_secrets() -> None:
     assert "4829" not in dumped
     assert (link.pin_hash or "x") not in dumped
     assert "secret-home.example.com" not in dumped
+    assert "Cleaner" not in dumped
+    assert '"label"' not in dumped
     assert snap["custom_base_url_configured"] is True
     assert snap["active_link_count"] == 1
 

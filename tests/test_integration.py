@@ -180,7 +180,7 @@ def test_pin_operations_use_non_blocking_executor() -> None:
         )
     )
     assert res2.status == 200
-    assert executor_calls == ["set_pin", "verify_pin"]
+    assert executor_calls == ["hash_pin", "verify_pin_hash"]
 
 
 def _flatten_keys(obj: dict[str, Any], prefix: str = "") -> dict[str, str]:

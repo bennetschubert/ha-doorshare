@@ -19,7 +19,14 @@ from .const import (
     GUEST_PREVIEW_PATH,
     MAX_API_BODY_BYTES,
 )
-from .links import IpRateLimiter, LinkRegistry, ShareLink
+from .links import (
+    ActionResult,
+    IpRateLimiter,
+    LinkRegistry,
+    ShareLink,
+    hash_pin,
+    verify_pin_hash,
+)
 
 if TYPE_CHECKING:
     from aiohttp import web
@@ -111,21 +118,35 @@ async def process_guest_api(
     elif action == "set_pin":
         pin = body.get("pin", "")
         pin_str = pin if isinstance(pin, str) else ""
-        result = (
-            await run_blocking(registry.set_pin, token, pin_str)
-            if run_blocking is not None
-            else registry.set_pin(token, pin_str)
-        )
+        prep_err = registry.prepare_set_pin(token, pin_str)
+        if prep_err is not None:
+            result = prep_err
+        else:
+            pin_hash = (
+                await run_blocking(hash_pin, pin_str)
+                if run_blocking is not None
+                else hash_pin(pin_str)
+            )
+            result = registry.apply_set_pin_hash(token, pin_hash)
         if result.ok:
             await on_save()
     elif action == "verify_pin":
         pin = body.get("pin", "")
         pin_str = pin if isinstance(pin, str) else ""
-        result = (
-            await run_blocking(registry.verify_pin, token, pin_str)
-            if run_blocking is not None
-            else registry.verify_pin(token, pin_str)
-        )
+        prep_err, stored_hash = registry.prepare_verify_pin(token, pin_str)
+        if prep_err is not None:
+            result = prep_err
+        elif stored_hash is None:
+            result = ActionResult(
+                ok=False, status="pin_setup_required", http_status=401
+            )
+        else:
+            verified = (
+                await run_blocking(verify_pin_hash, pin_str, stored_hash)
+                if run_blocking is not None
+                else verify_pin_hash(pin_str, stored_hash)
+            )
+            result = registry.finish_verify_pin(token, verified)
         if result.alert_owner and result.link is not None:
             await on_alert(result.link)
         if result.ok or result.status in ("invalid_pin", "locked_out"):

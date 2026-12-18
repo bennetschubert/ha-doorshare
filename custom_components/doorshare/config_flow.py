@@ -40,7 +40,7 @@ from .const import (
     DOMAIN,
     SUBENTRY_TYPE_LINK,
 )
-from .links import ShareLink
+from .links import ShareLink, hash_pin
 
 DURATION_OPTIONS = ["15m", "1h", "today", "weekend", "permanent", "custom"]
 
@@ -238,6 +238,11 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                     return await self.async_step_custom()
                 else:
                     valid_from, valid_until = _compute_preset_window(duration)
+                    pin_hash = (
+                        await self.hass.async_add_executor_job(hash_pin, raw_pin)
+                        if raw_pin
+                        else None
+                    )
                     try:
                         link = runtime.registry.create_link(
                             label=clean_label,
@@ -245,7 +250,7 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                             valid_from=valid_from,
                             valid_until=valid_until,
                             pin_required=bool(user_input.get("pin_required", False)),
-                            pin=raw_pin or None,
+                            pin_hash=pin_hash,
                             note=str(user_input.get("note", "")).strip(),
                         )
                     except ValueError:
@@ -300,6 +305,12 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
             if valid_until is None:
                 errors["valid_until"] = "invalid_time_range"
             else:
+                draft_pin = str(self._draft.get("pin") or "").strip()
+                pin_hash = (
+                    await self.hass.async_add_executor_job(hash_pin, draft_pin)
+                    if draft_pin
+                    else None
+                )
                 try:
                     link = runtime.registry.create_link(
                         label=self._draft["label"],
@@ -307,7 +318,7 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                         valid_from=valid_from,
                         valid_until=valid_until,
                         pin_required=self._draft["pin_required"],
-                        pin=self._draft.get("pin"),
+                        pin_hash=pin_hash,
                         note=self._draft.get("note", ""),
                     )
                 except ValueError:

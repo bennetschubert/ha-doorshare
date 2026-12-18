@@ -23,7 +23,7 @@ from .const import (
     STORAGE_VERSION,
     SUBENTRY_TYPE_LINK,
 )
-from .links import IpRateLimiter, LinkRegistry, ShareLink
+from .links import IpRateLimiter, LinkRegistry, ShareLink, hash_pin, is_valid_pin_format
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -50,6 +50,7 @@ class DoorShareRuntimeData:
     rate_limiter: IpRateLimiter
     async_save: Callable[[], Awaitable[None]]
     async_sync_entities: Callable[[], Awaitable[None]]
+    hass: HomeAssistant | None = None
     subentry_id_for_link: Callable[[str], str | None] = lambda _: None
     synced_subentry_ids: set[str] = field(default_factory=set)
     suppress_reload: bool = False
@@ -57,8 +58,22 @@ class DoorShareRuntimeData:
         default_factory=list
     )
 
+    async def _async_hash_pin_if_needed(self, pin: Any) -> str | None:
+        clean_pin = pin.strip() if isinstance(pin, str) else ""
+        if not clean_pin:
+            return None
+        if not is_valid_pin_format(clean_pin):
+            raise ValueError("PIN must be 4 to 6 digits")
+        if self.hass is not None:
+            hashed: str = await self.hass.async_add_executor_job(hash_pin, clean_pin)
+            return hashed
+        return hash_pin(clean_pin)
+
     async def async_create_link(self, **kwargs: Any) -> ShareLink:
         """Create a link, persist it, and sync HA entities immediately."""
+        pin_hash = await self._async_hash_pin_if_needed(kwargs.pop("pin", None))
+        if pin_hash is not None:
+            kwargs["pin_hash"] = pin_hash
         link = self.registry.create_link(**kwargs)
         await self.async_save()
         await self.async_sync_entities()
@@ -147,6 +162,7 @@ class DoorShareRuntimeData:
         pin: str | None = None,
     ) -> bool:
         """Update a link's editable configuration, persist, and sync HA entities."""
+        pin_hash = await self._async_hash_pin_if_needed(pin)
         if not self.registry.update_link(
             link_id,
             doors=doors,
@@ -155,7 +171,7 @@ class DoorShareRuntimeData:
             valid_from=valid_from,
             valid_until=valid_until,
             pin_required=pin_required,
-            pin=pin,
+            pin_hash=pin_hash,
         ):
             return False
         await self.async_save()
@@ -605,6 +621,7 @@ async def async_setup_entry(
         rate_limiter=IpRateLimiter(),
         async_save=_async_save,
         async_sync_entities=_async_sync_entities,
+        hass=hass,
         subentry_id_for_link=_subentry_id_for_link,
     )
     entry.runtime_data = runtime

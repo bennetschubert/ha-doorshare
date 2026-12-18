@@ -24,7 +24,6 @@ def build_diagnostics_data(
         "active_links": [
             {
                 "id": link.id,
-                "label": link.label,
                 "doors": list(link.doors),
                 "enabled": link.enabled,
                 "pin_state": link.pin_state,
