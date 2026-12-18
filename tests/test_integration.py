@@ -298,3 +298,115 @@ def test_non_admin_authorization_is_fail_closed_and_enforces_ha_permissions() ->
     # Admin retains full access
     assert _allowed_doors_for_user(entry_scoped, admin) is None
     assert _user_can_access_link(entry_scoped, admin, ["lock.flat", "cover.garage"]) is True
+
+
+def test_runtime_data_hashes_pins_in_executor() -> None:
+    """Verify DoorShareRuntimeData offloads PIN hashing to hass executor."""
+    from custom_components.doorshare import DoorShareRuntimeData
+    from custom_components.doorshare.links import hash_pin, verify_pin_hash
+
+    reg = LinkRegistry()
+    executor_calls: list[str] = []
+
+    class _FakeHassForRuntime:
+        async def async_add_executor_job(self, func: Any, *args: Any) -> Any:
+            executor_calls.append(func.__name__)
+            return func(*args)
+
+    async def noop() -> None:
+        return None
+
+    fake_hass: Any = _FakeHassForRuntime()
+    runtime = DoorShareRuntimeData(
+        registry=reg,
+        rate_limiter=IpRateLimiter(),
+        async_save=noop,
+        async_sync_entities=noop,
+        hass=fake_hass,
+    )
+
+    link = asyncio.run(
+        runtime.async_create_link(
+            label="Cleaner",
+            doors=["lock.front_door"],
+            pin_required=True,
+            pin="1234",
+        )
+    )
+    assert executor_calls == ["hash_pin"]
+    assert link.pin_hash is not None
+    assert verify_pin_hash("1234", link.pin_hash)
+
+    updated = asyncio.run(
+        runtime.async_update_link(
+            link.id,
+            doors=["lock.front_door"],
+            label="Cleaner",
+            note="",
+            valid_from=link.valid_from,
+            valid_until=link.valid_until,
+            pin_required=True,
+            pin="5678",
+        )
+    )
+    assert updated is True
+    assert executor_calls == ["hash_pin", "hash_pin"]
+    assert link.pin_hash is not None
+    assert verify_pin_hash("5678", link.pin_hash)
+    assert hash_pin is not None
+
+
+def test_no_blocking_scrypt_or_file_io_on_event_loop() -> None:
+    """Static AST guard ensuring no scrypt or sync file I/O runs on the event loop."""
+    import ast
+
+    pkg_dir = Path(__file__).resolve().parent.parent / "custom_components" / "doorshare"
+    blocking_io_funcs = {"open", "read_text", "read_bytes", "write_text", "write_bytes"}
+
+    for py_file in sorted(pkg_dir.glob("*.py")):
+        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+
+        # 1. scrypt is only allowed inside links.py
+        if py_file.name != "links.py":
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call):
+                    func = node.func
+                    name = (
+                        func.id
+                        if isinstance(func, ast.Name)
+                        else func.attr
+                        if isinstance(func, ast.Attribute)
+                        else ""
+                    )
+                    assert name != "scrypt", f"Direct scrypt call in {py_file.name}"
+
+        # 2. Direct sync file I/O calls are forbidden inside async def
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.AsyncFunctionDef):
+                continue
+            for sub in ast.walk(node):
+                if not isinstance(sub, ast.Call):
+                    continue
+                func = sub.func
+                name = (
+                    func.id
+                    if isinstance(func, ast.Name)
+                    else func.attr
+                    if isinstance(func, ast.Attribute)
+                    else ""
+                )
+                assert name not in blocking_io_funcs, (
+                    f"Blocking I/O call {name}() in async {py_file.name}:{node.name}"
+                )
+
+        # 3. config_flow.py must never pass raw pin= to registry.create_link
+        if py_file.name == "config_flow.py":
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    if node.func.attr in ("create_link", "update_link") and isinstance(
+                        node.func.value, ast.Attribute
+                    ) and node.func.value.attr == "registry":
+                        kw_names = {kw.arg for kw in node.keywords}
+                        assert "pin" not in kw_names, (
+                            f"config_flow.py passed raw pin= to registry.{node.func.attr}"
+                        )
