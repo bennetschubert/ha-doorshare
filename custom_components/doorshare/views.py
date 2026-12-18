@@ -87,7 +87,7 @@ async def process_guest_api(
     on_alert: Callable[[ShareLink], Awaitable[None]],
     on_denied: Callable[[ShareLink, str], Awaitable[None]] | None = None,
     on_save: Callable[[], Awaitable[None]],
-    run_blocking: Callable[..., Awaitable[Any]] | None = None,
+    run_blocking: Callable[..., Awaitable[Any]],
 ) -> ApiResponse:
     """Process a POST /api/doorshare request."""
     if not is_same_origin(headers, host):
@@ -122,11 +122,7 @@ async def process_guest_api(
         if prep_err is not None:
             result = prep_err
         else:
-            pin_hash = (
-                await run_blocking(hash_pin, pin_str)
-                if run_blocking is not None
-                else hash_pin(pin_str)
-            )
+            pin_hash = await run_blocking(hash_pin, pin_str)
             result = registry.apply_set_pin_hash(token, pin_hash)
         if result.ok:
             await on_save()
@@ -141,11 +137,7 @@ async def process_guest_api(
                 ok=False, status="pin_setup_required", http_status=401
             )
         else:
-            verified = (
-                await run_blocking(verify_pin_hash, pin_str, stored_hash)
-                if run_blocking is not None
-                else verify_pin_hash(pin_str, stored_hash)
-            )
+            verified = await run_blocking(verify_pin_hash, pin_str, stored_hash)
             result = registry.finish_verify_pin(token, verified)
         if result.alert_owner and result.link is not None:
             await on_alert(result.link)

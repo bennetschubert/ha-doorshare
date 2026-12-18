@@ -54,6 +54,9 @@ async def _call(
     async def on_save() -> None:
         saves.append(1)
 
+    async def run_blocking(fn, *args):  # type: ignore[no-untyped-def]
+        return fn(*args)
+
     return await process_guest_api(
         headers=headers
         if headers is not None
@@ -74,6 +77,7 @@ async def _call(
         on_open=on_open,
         on_alert=on_alert,
         on_save=on_save,
+        run_blocking=run_blocking,
     )
 
 
@@ -287,6 +291,7 @@ def test_expired_and_disabled_links_trigger_on_denied_without_leaking() -> None:
             on_alert=noop_alert,
             on_denied=on_denied,
             on_save=noop_save,
+            run_blocking=lambda fn, *args: asyncio.sleep(0, result=fn(*args)),
         )
     )
     assert res1.status == 403
@@ -311,6 +316,7 @@ def test_expired_and_disabled_links_trigger_on_denied_without_leaking() -> None:
             on_alert=noop_alert,
             on_denied=on_denied,
             on_save=noop_save,
+            run_blocking=lambda fn, *args: asyncio.sleep(0, result=fn(*args)),
         )
     )
     assert res2.status == 403
@@ -395,6 +401,7 @@ def test_removed_configured_door_cannot_be_opened_by_existing_link() -> None:
             on_open=on_open,
             on_alert=noop_alert,
             on_save=noop_save,
+            run_blocking=lambda fn, *args: asyncio.sleep(0, result=fn(*args)),
         )
     )
     assert res.status == 403
@@ -445,6 +452,7 @@ def test_scheduled_link_returns_valid_from_and_active_returns_expiry_and_note() 
             on_alert=noop_alert,
             on_denied=on_denied,
             on_save=noop_save,
+            run_blocking=lambda fn, *args: asyncio.sleep(0, result=fn(*args)),
         )
     )
     assert early.status == 403
@@ -471,6 +479,7 @@ def test_scheduled_link_returns_valid_from_and_active_returns_expiry_and_note() 
             on_alert=noop_alert,
             on_denied=on_denied,
             on_save=noop_save,
+            run_blocking=lambda fn, *args: asyncio.sleep(0, result=fn(*args)),
         )
     )
     assert active.status == 200

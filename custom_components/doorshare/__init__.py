@@ -50,7 +50,7 @@ class DoorShareRuntimeData:
     rate_limiter: IpRateLimiter
     async_save: Callable[[], Awaitable[None]]
     async_sync_entities: Callable[[], Awaitable[None]]
-    hass: HomeAssistant | None = None
+    hass: HomeAssistant
     subentry_id_for_link: Callable[[str], str | None] = lambda _: None
     synced_subentry_ids: set[str] = field(default_factory=set)
     suppress_reload: bool = False
@@ -64,10 +64,8 @@ class DoorShareRuntimeData:
             return None
         if not is_valid_pin_format(clean_pin):
             raise ValueError("PIN must be 4 to 6 digits")
-        if self.hass is not None:
-            hashed: str = await self.hass.async_add_executor_job(hash_pin, clean_pin)
-            return hashed
-        return hash_pin(clean_pin)
+        hashed: str = await self.hass.async_add_executor_job(hash_pin, clean_pin)
+        return hashed
 
     async def async_create_link(self, **kwargs: Any) -> ShareLink:
         """Create a link, persist it, and sync HA entities immediately."""
