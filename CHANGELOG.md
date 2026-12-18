@@ -2,6 +2,11 @@
 
 All notable changes to **DoorShare** are documented in this file.
 
+## [v0.7.5](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.5) — 2026-12-18
+
+### Changed
+- **Strict Executor Enforcement**: Removed synchronous fallbacks in `DoorShareRuntimeData` and `process_guest_api` so `hass` and `run_blocking` are always required for PIN hashing and verification.
+
 ## [v0.7.4](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.4) — 2026-12-18
 
 ### Fixed
