@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from html import escape as html_escape
 import json
+import logging
 from pathlib import Path
 import secrets
 from typing import TYPE_CHECKING, Any
@@ -31,6 +32,8 @@ from .links import (
 if TYPE_CHECKING:
     from aiohttp import web
     from homeassistant.core import HomeAssistant
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -152,7 +155,20 @@ async def process_guest_api(
             )
         result = registry.authorize_open(token, door, device_cookie=device_cookie)
         if result.ok and result.link is not None:
-            await on_open(result.link, door)
+            try:
+                await on_open(result.link, door)
+            except Exception as err:
+                registry.rollback_open(result.link, door)
+                _LOGGER.warning(
+                    "Failed to open door %s via link '%s': %s",
+                    door,
+                    result.link.id,
+                    err,
+                )
+                return ApiResponse(
+                    status=502,
+                    payload={"ok": False, "status": "door_failed"},
+                )
             await on_save()
     elif action == "logout":
         result = registry.revoke_device_cookie(token, device_cookie)

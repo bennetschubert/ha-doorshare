@@ -5,6 +5,7 @@ from __future__ import annotations
 from base64 import b64encode
 from datetime import UTC, datetime, timedelta
 import io
+import logging
 from typing import TYPE_CHECKING, Any
 
 from .const import (
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.device_registry import DeviceInfo
 
 LOCK_FEATURE_OPEN = 1  # LockEntityFeature.OPEN bitmask
+_LOGGER = logging.getLogger(__name__)
 _DOMAIN_SERVICES = {
     "button": "press",
     "cover": "open_cover",
@@ -65,7 +67,13 @@ def resolve_base_url(hass: HomeAssistant, entry: ConfigEntry) -> str:
             return str(candidate).rstrip("/")
 
     port = getattr(getattr(hass, "http", None), "server_port", 8123) or 8123
-    return f"http://localhost:{port}"
+    fallback = f"http://localhost:{port}"
+    _LOGGER.warning(
+        "No external or internal Home Assistant URL available; falling back to %s. "
+        "Configure a Public Base URL in DoorShare settings so guest links work remotely.",
+        fallback,
+    )
+    return fallback
 
 
 def build_link_url(hass: HomeAssistant, entry: ConfigEntry, link: ShareLink) -> str:
@@ -136,14 +144,17 @@ def make_qr_data_uri(url: str, *, min_width: int = 0) -> str:
 
 
 def parse_local_datetime(value: str | None) -> datetime | None:
-    """Parse a local/ISO datetime string into UTC."""
-    if not value:
+    """Parse a local/ISO datetime string into UTC, raising ValueError if invalid."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
         return None
     from homeassistant.util import dt as dt_util
 
-    parsed = dt_util.parse_datetime(value)
+    parsed = dt_util.parse_datetime(text)
     if parsed is None:
-        return None
+        raise ValueError(f"Invalid datetime format: {text}")
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=dt_util.get_default_time_zone())
     result: datetime = parsed.astimezone(UTC)
@@ -160,12 +171,12 @@ def compute_preset_expiry(preset: str) -> datetime | None:
     if preset == "1h":
         return (now_local + timedelta(hours=1)).astimezone(UTC)
     if preset == "today":
-        end = now_local.replace(hour=23, minute=59, second=59, microsecond=0)
+        end = now_local.replace(hour=23, minute=59, second=59, microsecond=999999)
         return end.astimezone(UTC)
     if preset == "weekend":
         days_until_sunday = (6 - now_local.weekday()) % 7 or 7
         end = (now_local + timedelta(days=days_until_sunday)).replace(
-            hour=23, minute=59, second=59, microsecond=0
+            hour=23, minute=59, second=59, microsecond=999999
         )
         return end.astimezone(UTC)
     return None
@@ -190,23 +201,23 @@ def resolve_door_info(
 async def async_trigger_door(hass: HomeAssistant, entity_id: str) -> None:
     """Trigger a configured lock, button, cover, script, or switch entity."""
     domain = entity_id.split(".", 1)[0]
+    if domain not in _DOMAIN_SERVICES and domain != "lock":
+        raise ValueError(f"Unsupported door entity domain: {entity_id}")
+
+    state = hass.states.get(entity_id)
+    if state is None or getattr(state, "state", None) == "unavailable":
+        raise RuntimeError(f"Door entity is unavailable: {entity_id}")
+
     if domain in _DOMAIN_SERVICES:
         await hass.services.async_call(
             domain, _DOMAIN_SERVICES[domain], {"entity_id": entity_id}, blocking=True
         )
-    elif domain == "lock":
-        state = hass.states.get(entity_id)
-        supported = (
-            int(state.attributes.get("supported_features", 0))
-            if state is not None
-            else 0
-        )
+    else:
+        supported = int(state.attributes.get("supported_features", 0))
         service = "open" if (supported & LOCK_FEATURE_OPEN) else "unlock"
         await hass.services.async_call(
             "lock", service, {"entity_id": entity_id}, blocking=True
         )
-    else:
-        raise ValueError(f"Unsupported door entity domain: {entity_id}")
 
 
 async def async_record_event(

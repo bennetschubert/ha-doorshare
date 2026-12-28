@@ -36,6 +36,7 @@ from custom_components.doorshare.websocket import (
 @dataclass
 class _FakeState:
     attributes: dict[str, Any] = field(default_factory=dict)
+    state: str = "ok"
 
 
 class _FakeStates:
@@ -98,8 +99,13 @@ def test_diagnostics_never_exposes_secrets() -> None:
 def test_async_trigger_door_dispatches_all_supported_domains() -> None:
     hass = _FakeHass(
         {
+            "button.buzzer": _FakeState(state="unknown"),
+            "cover.garage_door": _FakeState(state="closed"),
+            "switch.esphome_unlock": _FakeState(state="off"),
+            "script.open_gate": _FakeState(state="off"),
             "lock.with_open": _FakeState({"supported_features": LOCK_FEATURE_OPEN}),
             "lock.unlock_only": _FakeState({"supported_features": 0}),
+            "lock.offline": _FakeState(state="unavailable"),
         }
     )
 
@@ -121,6 +127,12 @@ def test_async_trigger_door_dispatches_all_supported_domains() -> None:
 
     with pytest.raises(ValueError, match="Unsupported door entity domain"):
         asyncio.run(async_trigger_door(hass, "light.hallway"))
+
+    with pytest.raises(RuntimeError, match="Door entity is unavailable"):
+        asyncio.run(async_trigger_door(hass, "lock.deleted"))
+
+    with pytest.raises(RuntimeError, match="Door entity is unavailable"):
+        asyncio.run(async_trigger_door(hass, "lock.offline"))
 
 
 def test_pin_operations_use_non_blocking_executor() -> None:
@@ -365,3 +377,58 @@ def test_runtime_data_hashes_pins_in_executor() -> None:
     assert link.pin_hash is not None
     assert verify_pin_hash("5678", link.pin_hash)
     assert hash_pin is not None
+
+
+def test_parse_local_datetime_and_localhost_base_url_warning(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Verify invalid non-empty datetimes raise ValueError and localhost fallback logs."""
+    import sys
+    import types
+
+    from custom_components.doorshare.helpers import (
+        parse_local_datetime,
+        resolve_base_url,
+    )
+
+    class _NoUrlError(Exception):
+        pass
+
+    dt_mod: Any = types.ModuleType("homeassistant.util.dt")
+    dt_mod.parse_datetime = lambda s: (
+        datetime.fromisoformat(s) if s == "2026-12-28T15:00:00" else None
+    )
+    dt_mod.get_default_time_zone = lambda: UTC
+
+    net_mod: Any = types.ModuleType("homeassistant.helpers.network")
+    net_mod.NoURLAvailableError = _NoUrlError
+    net_mod.get_url = lambda *a, **kw: (_ for _ in ()).throw(_NoUrlError())
+
+    monkeypatch.setitem(sys.modules, "homeassistant", types.ModuleType("homeassistant"))
+    monkeypatch.setitem(
+        sys.modules, "homeassistant.util", types.ModuleType("homeassistant.util")
+    )
+    monkeypatch.setitem(sys.modules, "homeassistant.util.dt", dt_mod)
+    monkeypatch.setitem(
+        sys.modules, "homeassistant.helpers", types.ModuleType("homeassistant.helpers")
+    )
+    monkeypatch.setitem(sys.modules, "homeassistant.helpers.network", net_mod)
+
+    assert parse_local_datetime(None) is None
+    assert parse_local_datetime("   ") is None
+    assert parse_local_datetime("2026-12-28T15:00:00") == datetime(
+        2026, 12, 28, 15, 0, tzinfo=UTC
+    )
+    with pytest.raises(ValueError, match="Invalid datetime format"):
+        parse_local_datetime("not-a-date")
+
+    fake_hass: Any = types.SimpleNamespace(
+        config=types.SimpleNamespace(external_url=None, internal_url=None),
+        http=types.SimpleNamespace(server_port=8123),
+    )
+    entry: Any = _FakeEntry(data={})
+    with caplog.at_level("WARNING"):
+        url = resolve_base_url(fake_hass, entry)
+    assert url == "http://localhost:8123"
+    assert "falling back to http://localhost:8123" in caplog.text

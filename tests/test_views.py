@@ -46,6 +46,7 @@ async def _call(
     client_ip: str = "10.0.0.5",
     device_cookie: str | None = None,
     configured_doors: set[str] | None = None,
+    on_open_override: Callable[[ShareLink, str], Awaitable[None]] | None = None,
     on_denied: Callable[[ShareLink, str], Awaitable[None]] | None = None,
     run_blocking: Callable[..., Awaitable[Any]] | None = None,
 ) -> ApiResponse:
@@ -79,7 +80,7 @@ async def _call(
             {"entity_id": d, "name": d.split(".")[-1].replace("_", " ").title()}
             for d in ids
         ],
-        on_open=on_open,
+        on_open=on_open_override or on_open,
         on_alert=on_alert,
         on_denied=on_denied,
         on_save=on_save,
@@ -586,3 +587,43 @@ def test_non_ascii_token_returns_403_and_counts_toward_rate_limit() -> None:
     )
     assert blocked.status == 429
     assert blocked.payload == {"ok": False, "status": "rate_limited"}
+
+
+def test_failed_door_open_returns_502_and_rolls_back_usage_and_cooldown() -> None:
+    reg, lim, opened, alerts, saves = _make_deps()
+    link = reg.create_link(label="DHL", doors=["lock.flat_door"])
+
+    async def failing_open(item: ShareLink, door: str) -> None:
+        raise RuntimeError(f"Door entity is unavailable: {door}")
+
+    failed = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            on_open_override=failing_open,
+            body={"action": "open", "token": link.token, "door": "lock.flat_door"},
+        )
+    )
+    assert failed.status == 502
+    assert failed.payload == {"ok": False, "status": "door_failed"}
+    assert link.use_count == 0
+    assert link.last_used_at is None
+    assert saves == []
+
+    # Immediate retry succeeds once the door is available (cooldown rolled back)
+    recovered = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={"action": "open", "token": link.token, "door": "lock.flat_door"},
+        )
+    )
+    assert recovered.status == 200
+    assert link.use_count == 1
+    assert len(saves) == 1

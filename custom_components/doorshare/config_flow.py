@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 from homeassistant.config_entries import (
     ConfigEntry,
@@ -81,6 +84,31 @@ def _door_entity_selector() -> EntitySelector:
             multiple=True,
         )
     )
+
+
+def _parse_flow_dt(raw: Any, field: str, errors: dict[str, str]) -> datetime | None:
+    try:
+        return parse_local_datetime(raw)
+    except ValueError:
+        errors[field] = "invalid_time_range"
+        return None
+
+
+def _map_link_error(
+    err: ValueError, *, allowed_fields: set[str] | None = None
+) -> tuple[str, str]:
+    msg = str(err)
+    if "already exists" in msg:
+        field, code = "label", "duplicate_label"
+    elif "PIN" in msg:
+        field, code = "pin", "invalid_pin_format"
+    elif "door" in msg.lower():
+        field, code = "doors", "no_doors_selected"
+    else:
+        field, code = "valid_until", "invalid_time_range"
+    if allowed_fields is not None and field not in allowed_fields:
+        return "base", code
+    return field, code
 
 
 class DoorShareConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
@@ -199,8 +227,12 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                             pin_hash=pin_hash,
                             note=str(user_input.get("note", "")).strip(),
                         )
-                    except ValueError:
-                        errors["label"] = "duplicate_label"
+                    except ValueError as err:
+                        field_key, err_code = _map_link_error(
+                            err,
+                            allowed_fields={"doors", "label", "pin"},
+                        )
+                        errors[field_key] = err_code
                     else:
                         await runtime.async_save()
                         self._shown_link = link
@@ -246,11 +278,15 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
 
         errors: dict[str, str] = {}
         if user_input is not None:
-            valid_from = parse_local_datetime(user_input.get("valid_from"))
-            valid_until = parse_local_datetime(user_input.get("valid_until"))
-            if valid_until is None:
+            valid_from = _parse_flow_dt(
+                user_input.get("valid_from"), "valid_from", errors
+            )
+            valid_until = _parse_flow_dt(
+                user_input.get("valid_until"), "valid_until", errors
+            )
+            if not errors and valid_until is None:
                 errors["valid_until"] = "invalid_time_range"
-            else:
+            elif not errors:
                 draft_pin = str(self._draft.get("pin") or "").strip()
                 pin_hash = (
                     await self.hass.async_add_executor_job(hash_pin, draft_pin)
@@ -267,8 +303,11 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                         pin_hash=pin_hash,
                         note=self._draft.get("note", ""),
                     )
-                except ValueError:
-                    errors["valid_until"] = "invalid_time_range"
+                except ValueError as err:
+                    field_key, err_code = _map_link_error(
+                        err, allowed_fields={"valid_from", "valid_until"}
+                    )
+                    errors[field_key] = err_code
                 else:
                     await runtime.async_save()
                     self._shown_link = link
@@ -346,18 +385,22 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
             selected_doors = list(user_input.get("doors", []))
             raw_pin = str(user_input.get("pin", "")).strip()
             valid_from = (
-                parse_local_datetime(user_input.get("valid_from")) or link.valid_from
+                _parse_flow_dt(user_input.get("valid_from"), "valid_from", errors)
+                or link.valid_from
             )
-            valid_until = parse_local_datetime(user_input.get("valid_until"))
+            valid_until = _parse_flow_dt(
+                user_input.get("valid_until"), "valid_until", errors
+            )
+
             if not selected_doors:
                 errors["doors"] = "no_doors_selected"
             elif raw_pin and (
                 not (4 <= len(raw_pin) <= 6 and raw_pin.isascii() and raw_pin.isdigit())
             ):
                 errors["pin"] = "invalid_pin_format"
-            elif valid_until is not None and valid_until <= valid_from:
+            elif not errors and valid_until is not None and valid_until <= valid_from:
                 errors["valid_until"] = "invalid_time_range"
-            else:
+            elif not errors:
                 new_label = str(user_input.get("label", "")).strip() or "Guest"
                 new_note = str(user_input.get("note", "")).strip()
                 new_pin_required = bool(user_input.get("pin_required", False)) or bool(
@@ -376,8 +419,18 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                         pin_required=new_pin_required,
                         pin=raw_pin or None,
                     )
-                except ValueError:
-                    errors["label"] = "duplicate_label"
+                except ValueError as err:
+                    field_key, err_code = _map_link_error(
+                        err,
+                        allowed_fields={
+                            "doors",
+                            "label",
+                            "pin",
+                            "valid_from",
+                            "valid_until",
+                        },
+                    )
+                    errors[field_key] = err_code
                 else:
                     if label_changed:
                         runtime.suppress_reload = True

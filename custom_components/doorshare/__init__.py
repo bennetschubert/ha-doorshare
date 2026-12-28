@@ -155,12 +155,10 @@ def _register_services(hass: HomeAssistant) -> None:
         return entries[0]
 
     def _parse_dt(value: str | None) -> datetime | None:
-        if not value:
-            return None
-        parsed = parse_local_datetime(value)
-        if parsed is None:
-            raise HomeAssistantError(f"Invalid datetime format: {value}")
-        return parsed
+        try:
+            return parse_local_datetime(value)
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
 
     async def handle_create_link(call: ServiceCall) -> dict[str, Any]:
         await _require_admin(call)

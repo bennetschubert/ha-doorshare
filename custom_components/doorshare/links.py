@@ -255,6 +255,7 @@ class LinkRegistry:
         self._clock = clock
         self._links: dict[str, ShareLink] = {}
         self._last_door_open: dict[tuple[str, str], datetime] = {}
+        self._prev_last_used: dict[str, datetime | None] = {}
         if links:
             for link in links:
                 self._links[link.id] = link
@@ -303,6 +304,7 @@ class LinkRegistry:
         ]
         for link_id in expired_ids:
             del self._links[link_id]
+            self._prev_last_used.pop(link_id, None)
 
     def _has_active_label(
         self, label: str, *, now: datetime, exclude_id: str | None = None
@@ -382,6 +384,7 @@ class LinkRegistry:
 
     def revoke_link(self, link_id: str) -> bool:
         """Revoke and remove a link immediately (invalidates all device cookies)."""
+        self._prev_last_used.pop(link_id, None)
         return self._links.pop(link_id, None) is not None
 
     def reset_pin(self, link_id: str) -> bool:
@@ -663,6 +666,7 @@ class LinkRegistry:
             self._last_door_open.clear()
         self._last_door_open[cooldown_key] = now
 
+        self._prev_last_used[link.id] = link.last_used_at
         link.use_count += 1
         link.last_used_at = now
         return ActionResult(
@@ -672,6 +676,12 @@ class LinkRegistry:
             link=link,
             device_cookie=device_cookie if link.pin_required else None,
         )
+
+    def rollback_open(self, link: ShareLink, door: str) -> None:
+        """Roll back usage count and cooldown when triggering a door fails."""
+        link.use_count = max(0, link.use_count - 1)
+        link.last_used_at = self._prev_last_used.pop(link.id, None)
+        self._last_door_open.pop((link.id, door), None)
 
     # --- Persistence ---
 

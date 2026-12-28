@@ -1067,11 +1067,16 @@ class DoorShareCard extends HTMLElement {
     }
   }
 
-  async _nativeShare(url, label) {
-    if (!navigator.share) return;
-    try {
-      await navigator.share({ title: `DoorShare: ${label}`, url });
-    } catch (_) {}
+  async _nativeShare(url, label, btn) {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `DoorShare: ${label}`, url });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    await this._copyUrl(url, btn);
   }
 
   _ensureShell() {
@@ -1993,7 +1998,9 @@ class DoorShareCard extends HTMLElement {
     }
     const shareBtn = body.querySelector("#nativeShareBtn");
     if (shareBtn && share) {
-      shareBtn.addEventListener("click", () => this._nativeShare(share.url, share.label));
+      shareBtn.addEventListener("click", () =>
+        this._nativeShare(share.url, share.label, shareBtn)
+      );
     }
     const qrBtn = body.querySelector("#toggleQrBtn");
     if (qrBtn && this._modal) {

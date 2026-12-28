@@ -180,8 +180,14 @@ def register_websocket_commands(hass: HomeAssistant) -> None:
         valid_from: datetime | None = None
         valid_until: datetime | None = None
         if duration == "custom":
-            valid_from = parse_local_datetime(str(msg.get("valid_from", "")).strip())
-            valid_until = parse_local_datetime(str(msg.get("valid_until", "")).strip())
+            try:
+                valid_from = parse_local_datetime(str(msg.get("valid_from", "")))
+                valid_until = parse_local_datetime(str(msg.get("valid_until", "")))
+            except ValueError:
+                connection.send_error(
+                    msg["id"], "invalid_format", "Select a valid expiration date/time"
+                )
+                return
             if valid_until is None:
                 connection.send_error(
                     msg["id"], "invalid_format", "Select a valid expiration date/time"
