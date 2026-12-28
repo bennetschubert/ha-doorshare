@@ -124,3 +124,13 @@ def test_docs_links_and_media_exist() -> None:
                 continue
             resolved = (md_file.parent / raw).resolve()
             assert resolved.exists(), f"{md_file.name}: broken link {raw}"
+
+
+def test_manifest_keys_sorted_and_requirements_declared() -> None:
+    """Verify manifest.json follows hassfest key ordering and declares segno."""
+    manifest_path = ROOT / "custom_components" / "doorshare" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    keys = list(manifest.keys())
+    assert keys[:2] == ["domain", "name"]
+    assert keys[2:] == sorted(keys[2:])
+    assert any(req.startswith("segno") for req in manifest.get("requirements", []))

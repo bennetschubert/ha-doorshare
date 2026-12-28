@@ -114,10 +114,8 @@ def _parse_local_datetime(value: str | None) -> datetime | None:
 
 def _make_qr_markdown(url: str) -> str:
     """Return a centered Markdown image with an inline rounded SVG QR code."""
-    try:
-        import segno
-    except ImportError:
-        return ""
+    import segno
+
     qr = segno.make(url)
     w, h = qr.symbol_size(scale=5, border=2)
     buf = io.BytesIO()

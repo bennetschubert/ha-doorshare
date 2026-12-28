@@ -467,3 +467,25 @@ def test_duplicate_active_labels_are_rejected_and_reusable_after_revoke() -> Non
     assert reg.revoke_link(first.id) is True
     assert reg.set_label(second.id, "Sarah") is True
     assert second.label == "Sarah"
+
+
+def test_non_ascii_tokens_and_cookies_are_rejected_without_type_error() -> None:
+    clock = FakeClock()
+    reg = LinkRegistry(clock=clock)
+    link = reg.create_link(
+        label="Sarah",
+        doors=["button.building_entrance"],
+        pin="1234",
+    )
+
+    for bad_token in ("é", "🔑", "\ud800", f"{link.token}é"):
+        assert reg.inspect(bad_token).status == "invalid_or_expired"
+        assert reg.set_pin(bad_token, "1234").status == "invalid_or_expired"
+        assert reg.verify_pin(bad_token, "1234").status == "invalid_or_expired"
+        assert (
+            reg.authorize_open(bad_token, "button.building_entrance").status
+            == "invalid_or_expired"
+        )
+        assert reg.revoke_device_cookie(bad_token, "é").status == "logged_out"
+
+    assert reg.inspect(link.token, device_cookie="é\ud800").status == "pin_required"

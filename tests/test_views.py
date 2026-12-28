@@ -609,3 +609,35 @@ def test_executor_only_runs_pin_hash_and_verify() -> None:
     )
     assert res_verify.status == 200
     assert executor_fns == [hash_pin, verify_pin_hash]
+
+
+def test_non_ascii_token_returns_403_and_counts_toward_rate_limit() -> None:
+    reg, lim, opened, alerts, saves = _make_deps()
+    reg.create_link(label="Sarah", doors=["button.building_entrance"])
+
+    for _ in range(3):
+        res = _run(
+            _call(
+                registry=reg,
+                limiter=lim,
+                opened=opened,
+                alerts=alerts,
+                saves=saves,
+                body={"action": "info", "token": "é"},
+            )
+        )
+        assert res.status == 403
+        assert res.payload == {"ok": False, "status": "invalid_or_expired"}
+
+    blocked = _run(
+        _call(
+            registry=reg,
+            limiter=lim,
+            opened=opened,
+            alerts=alerts,
+            saves=saves,
+            body={"action": "info", "token": "é"},
+        )
+    )
+    assert blocked.status == 429
+    assert blocked.payload == {"ok": False, "status": "rate_limited"}

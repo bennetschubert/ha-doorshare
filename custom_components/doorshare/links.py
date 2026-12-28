@@ -101,7 +101,7 @@ def is_valid_pin_format(pin: str) -> bool:
 
 def _hash_device_cookie(raw_cookie: str) -> str:
     """Hash a high-entropy device cookie with SHA-256."""
-    return hashlib.sha256(raw_cookie.encode("utf-8")).hexdigest()
+    return hashlib.sha256(raw_cookie.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 @dataclass
@@ -272,9 +272,10 @@ class LinkRegistry:
         """Find a link by token using constant-time comparison."""
         if not token:
             return None
+        token_bytes = token.encode("utf-8", "surrogatepass")
         match: ShareLink | None = None
         for link in self._links.values():
-            if hmac.compare_digest(link.token, token):
+            if hmac.compare_digest(link.token.encode(), token_bytes):
                 match = link
         return match
 
@@ -282,10 +283,12 @@ class LinkRegistry:
     def _is_trusted_device(link: ShareLink, device_cookie: str | None) -> bool:
         if not device_cookie or not link.device_hashes:
             return False
-        cookie_hash = _hash_device_cookie(device_cookie)
+        cookie_hash = _hash_device_cookie(device_cookie).encode()
         trusted = False
         for stored_hash in link.device_hashes:
-            if hmac.compare_digest(stored_hash, cookie_hash):
+            if hmac.compare_digest(
+                stored_hash.encode("utf-8", "surrogatepass"), cookie_hash
+            ):
                 trusted = True
         return trusted
 
@@ -728,11 +731,13 @@ class LinkRegistry:
         """Remove a single trusted device cookie from a link (logout)."""
         link = self._find_by_token(token)
         if link is not None and device_cookie and link.device_hashes:
-            cookie_hash = _hash_device_cookie(device_cookie)
+            cookie_hash = _hash_device_cookie(device_cookie).encode()
             link.device_hashes = [
                 h
                 for h in link.device_hashes
-                if not hmac.compare_digest(h, cookie_hash)
+                if not hmac.compare_digest(
+                    h.encode("utf-8", "surrogatepass"), cookie_hash
+                )
             ]
         return ActionResult(
             ok=True, status="logged_out", http_status=200, link=link

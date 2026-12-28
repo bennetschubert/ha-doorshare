@@ -2,6 +2,12 @@
 
 All notable changes to **DoorShare** are documented in this file.
 
+## [v0.7.6](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.6) — 2026-12-28
+
+### Fixed
+- **QR Code Dependency**: Declared `segno>=1.6.6` in `manifest.json` `requirements` and removed the silent `ImportError` fallback so QR codes always render reliably on every Home Assistant installation.
+- **Non-ASCII Guest Tokens**: Updated constant-time token and cookie digest comparisons to compare UTF-8 bytes so non-ASCII tokens return `403 invalid_or_expired` and count toward IP rate limiting instead of raising `TypeError`.
+
 ## [v0.7.5](https://github.com/bennetschubert/ha-doorshare/releases/tag/v0.7.5) — 2026-12-18
 
 ### Changed

@@ -21,11 +21,9 @@ if TYPE_CHECKING:
 
 
 def _make_qr_data_uri(url: str) -> str:
-    """Return a rounded SVG data URI for the QR code, or empty string if unavailable."""
-    try:
-        import segno
-    except ImportError:
-        return ""
+    """Return a rounded SVG data URI for the QR code."""
+    import segno
+
     qr = segno.make(url)
     w, h = qr.symbol_size(scale=5, border=2)
     buf = io.BytesIO()
