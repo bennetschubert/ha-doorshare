@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 
@@ -10,7 +11,20 @@ from custom_components.doorshare.const import (
     LOCKOUT_MINUTES,
     MAX_PIN_ATTEMPTS,
 )
-from custom_components.doorshare.links import IpRateLimiter, LinkRegistry
+from custom_components.doorshare.links import IpRateLimiter, LinkRegistry, ShareLink
+
+
+def _update(reg: LinkRegistry, link: ShareLink, **overrides: Any) -> bool:
+    return reg.update_link(
+        link.id,
+        doors=overrides.get("doors", list(link.doors)),
+        label=overrides.get("label", link.label),
+        note=overrides.get("note", link.note),
+        valid_from=overrides.get("valid_from", link.valid_from),
+        valid_until=overrides.get("valid_until", link.valid_until),
+        pin_required=overrides.get("pin_required", link.pin_required),
+        pin=overrides.get("pin"),
+    )
 
 
 class FakeClock:
@@ -171,8 +185,14 @@ def test_self_service_pin_and_multi_device_cookies() -> None:
     # Reset PIN wipes hash and ALL trusted devices
     assert reg.reset_pin(link.id) is True
     assert link.pin_state == "pending"
-    assert reg.inspect(link.token, device_cookie=phone1_cookie).status == "pin_setup_required"
-    assert reg.inspect(link.token, device_cookie=phone2_cookie).status == "pin_setup_required"
+    assert (
+        reg.inspect(link.token, device_cookie=phone1_cookie).status
+        == "pin_setup_required"
+    )
+    assert (
+        reg.inspect(link.token, device_cookie=phone2_cookie).status
+        == "pin_setup_required"
+    )
 
 
 def test_pin_brute_force_lockout_and_recovery() -> None:
@@ -278,30 +298,31 @@ def test_update_doors_pin_required_and_valid_until() -> None:
         pin_required=False,
     )
 
-    # Allow second door, then revoke first door
-    assert reg.set_door_allowed(link.id, "lock.flat_door", True) is True
+    # Update doors
+    assert (
+        _update(reg, link, doors=["button.building_entrance", "lock.flat_door"]) is True
+    )
     assert link.doors == ["button.building_entrance", "lock.flat_door"]
-    assert reg.set_door_allowed(link.id, "button.building_entrance", False) is True
-    assert link.doors == ["lock.flat_door"]
 
     # Enable PIN -> link becomes pending; set PIN; disable PIN -> clears hash & cookies
-    assert reg.set_pin_required(link.id, True) is True
+    assert _update(reg, link, doors=["lock.flat_door"], pin_required=True) is True
+    assert link.doors == ["lock.flat_door"]
     assert link.pin_state == "pending"
     cookie = reg.set_pin(link.token, "1357").device_cookie
     assert link.pin_state == "set" and cookie is not None
 
-    assert reg.set_pin_required(link.id, False) is True
+    assert _update(reg, link, pin_required=False) is True
     assert link.pin_state == "none"
     assert link.pin_hash is None
     assert link.device_hashes == []
 
     # Extend valid_until
     new_end = clock.now + timedelta(hours=5)
-    assert reg.set_valid_until(link.id, new_end) is True
+    assert _update(reg, link, valid_until=new_end) is True
     assert link.valid_until == new_end
 
     with pytest.raises(ValueError, match="valid_until must be after valid_from"):
-        reg.set_valid_until(link.id, clock.now - timedelta(minutes=1))
+        _update(reg, link, valid_until=clock.now - timedelta(minutes=1))
 
 
 def test_temporary_disable_and_reenable_preserves_pin_and_cookie() -> None:
@@ -319,9 +340,12 @@ def test_temporary_disable_and_reenable_preserves_pin_and_cookie() -> None:
     # Disable temporarily -> blocked for guests, still listed for owner
     assert reg.set_enabled(link.id, False) is True
     assert reg.inspect(link.token, device_cookie=cookie).status == "invalid_or_expired"
-    assert reg.authorize_open(
-        link.token, "button.building_entrance", device_cookie=cookie
-    ).status == "invalid_or_expired"
+    assert (
+        reg.authorize_open(
+            link.token, "button.building_entrance", device_cookie=cookie
+        ).status
+        == "invalid_or_expired"
+    )
     assert [item.id for item in reg.list_links()] == [link.id]
 
     # Re-enable -> same PIN & device cookie still work immediately
@@ -397,7 +421,7 @@ def test_per_door_unlock_cooldown_blocks_rapid_spam_but_allows_other_door() -> N
     assert reg.authorize_open(link.token, "button.building_entrance").ok is True
 
 
-def test_set_valid_from_and_set_note() -> None:
+def test_update_link_valid_from_note_and_label() -> None:
     clock = FakeClock()
     reg = LinkRegistry(clock=clock)
     link = reg.create_link(
@@ -407,29 +431,34 @@ def test_set_valid_from_and_set_note() -> None:
     )
 
     # Moving valid_from into the future makes the link scheduled (not_yet_valid)
-    assert reg.set_valid_from(link.id, clock.now + timedelta(hours=1)) is True
+    assert (
+        _update(
+            reg,
+            link,
+            label="  Alex  ",
+            note="  Ring twice  ",
+            valid_from=clock.now + timedelta(hours=1),
+        )
+        is True
+    )
     assert reg.inspect(link.token).status == "not_yet_valid"
+    assert link.note == "Ring twice"
+    assert link.label == "Alex"
 
     # valid_from >= valid_until is rejected
-    with pytest.raises(ValueError, match="valid_from must be before valid_until"):
-        reg.set_valid_from(link.id, clock.now + timedelta(hours=5))
+    with pytest.raises(ValueError, match="valid_until must be after valid_from"):
+        _update(reg, link, note="", valid_from=clock.now + timedelta(hours=5))
 
-    # Updating note trims whitespace and enforces 200-char limit
-    assert reg.set_note(link.id, "  Ring twice  ") is True
-    assert link.note == "Ring twice"
-    assert reg.set_note(link.id, "x" * 250) is True
-    assert len(link.note) == 200
-
-    # Updating label trims whitespace and defaults blank to "Guest"
-    assert reg.set_label(link.id, "  Alex  ") is True
-    assert link.label == "Alex"
-    assert reg.set_label(link.id, "   ") is True
+    # Blank label defaults to "Guest" and note is capped at 200 chars
+    assert _update(reg, link, label="   ", note="x" * 250, valid_from=clock.now) is True
     assert link.label == "Guest"
+    assert len(link.note) == 200
 
     # Atomic update_link updates all editable settings at once (including setting a PIN)
     assert (
-        reg.update_link(
-            link.id,
+        _update(
+            reg,
+            link,
             doors=["lock.flat_door"],
             label="Sarah",
             note="3rd floor left",
@@ -461,11 +490,11 @@ def test_duplicate_active_labels_are_rejected_and_reusable_after_revoke() -> Non
     # Duplicate rejected on rename / update_link
     second = reg.create_link(label="Alex", doors=["button.building_entrance"])
     with pytest.raises(ValueError, match="already exists"):
-        reg.set_label(second.id, "SARAH")
+        _update(reg, second, label="SARAH")
 
     # After revoking the first link, "Sarah" can be used again
     assert reg.revoke_link(first.id) is True
-    assert reg.set_label(second.id, "Sarah") is True
+    assert _update(reg, second, label="Sarah") is True
     assert second.label == "Sarah"
 
 

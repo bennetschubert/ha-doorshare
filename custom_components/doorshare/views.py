@@ -91,14 +91,10 @@ async def process_guest_api(
 ) -> ApiResponse:
     """Process a POST /api/doorshare request."""
     if not is_same_origin(headers, host):
-        return ApiResponse(
-            status=403, payload={"ok": False, "status": "forbidden"}
-        )
+        return ApiResponse(status=403, payload={"ok": False, "status": "forbidden"})
 
     if rate_limiter.is_limited(client_ip):
-        return ApiResponse(
-            status=429, payload={"ok": False, "status": "rate_limited"}
-        )
+        return ApiResponse(status=429, payload={"ok": False, "status": "rate_limited"})
 
     if not isinstance(body, dict):
         return ApiResponse(
@@ -154,9 +150,7 @@ async def process_guest_api(
             return ApiResponse(
                 status=403, payload={"ok": False, "status": "door_not_allowed"}
             )
-        result = registry.authorize_open(
-            token, door, device_cookie=device_cookie
-        )
+        result = registry.authorize_open(token, door, device_cookie=device_cookie)
         if result.ok and result.link is not None:
             await on_open(result.link, door)
             await on_save()
@@ -216,8 +210,8 @@ def register_views(hass: HomeAssistant) -> None:
     from aiohttp import web
     from homeassistant.components.http import HomeAssistantView
 
-    from . import async_record_event, async_trigger_door, resolve_door_info
     from .const import DOMAIN
+    from .helpers import async_record_event, async_trigger_door, resolve_door_info
 
     guest_html_path = Path(__file__).parent / "www" / "guest.html"
     preview_png_path = Path(__file__).parent / "www" / "preview.png"
@@ -238,13 +232,9 @@ def register_views(hass: HomeAssistant) -> None:
         requires_auth = False
 
         async def get(self, request: web.Request) -> web.Response:
-            html = await hass.async_add_executor_job(
-                guest_html_path.read_text, "utf-8"
-            )
+            html = await hass.async_add_executor_job(guest_html_path.read_text, "utf-8")
             scheme = (
-                "https"
-                if is_https_request(request.headers, request.scheme)
-                else "http"
+                "https" if is_https_request(request.headers, request.scheme) else "http"
             )
             og_image_url = html_escape(
                 f"{scheme}://{request.host}{GUEST_PREVIEW_PATH}", quote=True

@@ -12,11 +12,6 @@ from typing import Any
 
 import pytest
 
-from custom_components.doorshare import (
-    LOCK_FEATURE_OPEN,
-    async_trigger_door,
-    serialize_link_summary,
-)
 from custom_components.doorshare.const import (
     CONF_ALLOW_NON_ADMIN,
     CONF_BASE_URL,
@@ -24,6 +19,11 @@ from custom_components.doorshare.const import (
     CONF_NON_ADMIN_DOORS,
 )
 from custom_components.doorshare.diagnostics import build_diagnostics_data
+from custom_components.doorshare.helpers import (
+    LOCK_FEATURE_OPEN,
+    async_trigger_door,
+    serialize_link_summary,
+)
 from custom_components.doorshare.links import IpRateLimiter, LinkRegistry, ShareLink
 from custom_components.doorshare.views import process_guest_api
 from custom_components.doorshare.websocket import (
@@ -147,7 +147,10 @@ def test_pin_operations_use_non_blocking_executor() -> None:
 
     res1 = asyncio.run(
         process_guest_api(
-            headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8123"},
+            headers={
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://localhost:8123",
+            },
             host="localhost:8123",
             client_ip="10.0.0.1",
             device_cookie=None,
@@ -165,7 +168,10 @@ def test_pin_operations_use_non_blocking_executor() -> None:
 
     res2 = asyncio.run(
         process_guest_api(
-            headers={"Sec-Fetch-Site": "same-origin", "Origin": "http://localhost:8123"},
+            headers={
+                "Sec-Fetch-Site": "same-origin",
+                "Origin": "http://localhost:8123",
+            },
             host="localhost:8123",
             client_ip="10.0.0.1",
             device_cookie=None,
@@ -275,7 +281,9 @@ def test_non_admin_authorization_is_fail_closed_and_enforces_ha_permissions() ->
     assert _user_can_manage(entry_disabled, admin) is True
 
     # Enabled with empty allowlist -> fail-closed (no doors allowed for non-admin)
-    entry_empty: Any = _FakeEntry(data={CONF_ALLOW_NON_ADMIN: True, CONF_NON_ADMIN_DOORS: []})
+    entry_empty: Any = _FakeEntry(
+        data={CONF_ALLOW_NON_ADMIN: True, CONF_NON_ADMIN_DOORS: []}
+    )
     assert _allowed_doors_for_user(entry_empty, housemate) == []
     assert _user_can_access_link(entry_empty, housemate, ["switch.building"]) is False
 
@@ -297,7 +305,10 @@ def test_non_admin_authorization_is_fail_closed_and_enforces_ha_permissions() ->
 
     # Admin retains full access
     assert _allowed_doors_for_user(entry_scoped, admin) is None
-    assert _user_can_access_link(entry_scoped, admin, ["lock.flat", "cover.garage"]) is True
+    assert (
+        _user_can_access_link(entry_scoped, admin, ["lock.flat", "cover.garage"])
+        is True
+    )
 
 
 def test_runtime_data_hashes_pins_in_executor() -> None:

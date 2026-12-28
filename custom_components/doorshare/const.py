@@ -14,6 +14,7 @@ CONF_NON_ADMIN_DOORS = "non_admin_doors"
 CARD_JS_URL = "/doorshare/doorshare-card.js"
 
 ALLOWED_DOOR_DOMAINS = ("lock", "button", "cover", "script", "switch")
+DURATION_OPTIONS = ("15m", "1h", "today", "weekend", "permanent", "custom")
 
 COOKIE_NAME = "doorshare_device"
 COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60  # 1 year (sliding)

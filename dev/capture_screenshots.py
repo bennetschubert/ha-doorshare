@@ -102,8 +102,20 @@ def capture_guest_screenshots() -> None:
             for filename, scheme, payload, status, selector in (
                 ("guest-pin.png", "dark", pin_setup_payload, 401, "#pinForm"),
                 ("guest-pin-entry.png", "dark", pin_entry_payload, 401, "#pinForm"),
-                ("guest-doors-dark.png", "dark", doors_payload, 200, "#doorList button"),
-                ("guest-doors-light.png", "light", doors_payload, 200, "#doorList button"),
+                (
+                    "guest-doors-dark.png",
+                    "dark",
+                    doors_payload,
+                    200,
+                    "#doorList button",
+                ),
+                (
+                    "guest-doors-light.png",
+                    "light",
+                    doors_payload,
+                    200,
+                    "#doorList button",
+                ),
             ):
                 ctx = browser.new_context(
                     viewport={"width": 390, "height": 740},
@@ -365,8 +377,12 @@ def capture_ha_screenshots(username: str, password: str) -> None:
             await new Promise(r => setTimeout(r, 700));
         }""")
         card_box = page.locator("#doorshare-shot-wrap doorshare-card")
-        assert page.locator("doorshare-card #openCreateBtn").is_visible(), "Create button missing"
-        assert page.locator("doorshare-card [data-open-key]").count() >= 1, "Expected at least one key tile"
+        assert page.locator("doorshare-card #openCreateBtn").is_visible(), (
+            "Create button missing"
+        )
+        assert page.locator("doorshare-card [data-open-key]").count() >= 1, (
+            "Expected at least one key tile"
+        )
         card_box.screenshot(path=str(OUT_DIR / "ha-card.png"))
         print("Saved", OUT_DIR / "ha-card.png")
 
@@ -375,7 +391,9 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         qr_btn = page.locator("doorshare-card #toggleQrBtn")
         qr_btn.wait_for(state="visible", timeout=5000)
         qr_btn.click()
-        page.locator("doorshare-card .qr-reveal img").wait_for(state="visible", timeout=5000)
+        page.locator("doorshare-card .qr-reveal img").wait_for(
+            state="visible", timeout=5000
+        )
         page.screenshot(path=str(OUT_DIR / "ha-card-modal.png"))
         print("Saved", OUT_DIR / "ha-card-modal.png")
 
@@ -383,7 +401,9 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         page.keyboard.press("Escape")
         page.locator("doorshare-card #modal").wait_for(state="detached", timeout=5000)
         page.locator("doorshare-card [data-share]").first.click()
-        page.locator("doorshare-card #dialogBody").wait_for(state="visible", timeout=5000)
+        page.locator("doorshare-card #dialogBody").wait_for(
+            state="visible", timeout=5000
+        )
         copy_btn = page.locator("doorshare-card #copyLinkBtn")
         if copy_btn.count() > 0:
             copy_btn.click()
@@ -392,7 +412,9 @@ def capture_ha_screenshots(username: str, password: str) -> None:
                 "Copied" in (copy_btn.text_content() or "")
                 or page.locator("doorshare-card #fallbackUrlInput").count() > 0
             )
-            assert copied_ok, "HTTP copy fallback did not confirm copy or show URL input"
+            assert copied_ok, (
+                "HTTP copy fallback did not confirm copy or show URL input"
+            )
         page.keyboard.press("Escape")
         page.locator("doorshare-card #modal").wait_for(state="detached", timeout=5000)
 
@@ -409,13 +431,21 @@ def capture_ha_screenshots(username: str, password: str) -> None:
             });
             await new Promise(r => setTimeout(r, 300));
         }""")
-        assert page.locator("doorshare-card .key-tile").count() == 0, "create_only must hide key list"
+        assert page.locator("doorshare-card .key-tile").count() == 0, (
+            "create_only must hide key list"
+        )
         card_box.screenshot(path=str(OUT_DIR / "ha-card-courier.png"))
         print("Saved", OUT_DIR / "ha-card-courier.png")
         page.locator("doorshare-card #cardHeader").click()
-        page.locator("doorshare-card #createSubmitBtn").wait_for(state="visible", timeout=5000)
-        assert page.locator("doorshare-card #closeModalBtn").count() == 0, "Redundant close button should be removed"
-        assert page.locator("doorshare-card #pinRequired").count() == 0, "PIN toggle should be hidden"
+        page.locator("doorshare-card #createSubmitBtn").wait_for(
+            state="visible", timeout=5000
+        )
+        assert page.locator("doorshare-card #closeModalBtn").count() == 0, (
+            "Redundant close button should be removed"
+        )
+        assert page.locator("doorshare-card #pinRequired").count() == 0, (
+            "PIN toggle should be hidden"
+        )
         page.keyboard.press("Escape")
         page.locator("doorshare-card #modal").wait_for(state="detached", timeout=5000)
 
@@ -436,8 +466,12 @@ def capture_ha_screenshots(username: str, password: str) -> None:
         card_box.screenshot(path=str(OUT_DIR / "ha-card-housemate.png"))
         print("Saved", OUT_DIR / "ha-card-housemate.png")
         page.locator("doorshare-card [data-open-key]").first.click()
-        page.locator("doorshare-card #dialogBody").wait_for(state="visible", timeout=5000)
-        assert page.locator("doorshare-card [data-revoke]").count() == 0, "Delete should be hidden when allow_revoke=false"
+        page.locator("doorshare-card #dialogBody").wait_for(
+            state="visible", timeout=5000
+        )
+        assert page.locator("doorshare-card [data-revoke]").count() == 0, (
+            "Delete should be hidden when allow_revoke=false"
+        )
         page.keyboard.press("Escape")
         page.locator("doorshare-card #modal").wait_for(state="detached", timeout=5000)
         print("All Dashboard Card user story assertions passed!")

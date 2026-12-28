@@ -10,9 +10,8 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.helpers.device_registry import DeviceInfo
 
-from .const import DOMAIN
+from .helpers import build_link_device_info
 from .links import ShareLink
 
 if TYPE_CHECKING:
@@ -20,16 +19,6 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
     from . import DoorShareConfigEntry
-
-
-def build_link_device_info(link: ShareLink) -> DeviceInfo:
-    """Return consistent DeviceInfo for all entities belonging to a link."""
-    return DeviceInfo(
-        identifiers={(DOMAIN, link.id)},
-        name=f"DoorShare: {link.label}",
-        manufacturer="DoorShare",
-        model="Permanent Link" if link.valid_until is None else "Temporary Link",
-    )
 
 
 async def async_setup_entry(
@@ -116,9 +105,7 @@ class DoorShareStatusSensor(_BaseLinkSensor):
             "doors": list(self._link.doors),
             "valid_from": self._link.valid_from.isoformat(),
             "valid_until": (
-                self._link.valid_until.isoformat()
-                if self._link.valid_until
-                else None
+                self._link.valid_until.isoformat() if self._link.valid_until else None
             ),
             "pin_state": self._link.pin_state,
         }

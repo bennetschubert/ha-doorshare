@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from base64 import b64encode
-from datetime import UTC, datetime, timedelta
-import io
 from typing import Any
 
 from homeassistant.config_entries import (
@@ -31,18 +28,22 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import build_link_url
 from .const import (
     ALLOWED_DOOR_DOMAINS,
     CONF_ALLOW_NON_ADMIN,
     CONF_BASE_URL,
     CONF_NON_ADMIN_DOORS,
     DOMAIN,
+    DURATION_OPTIONS,
     SUBENTRY_TYPE_LINK,
 )
+from .helpers import (
+    build_link_url,
+    compute_preset_expiry,
+    make_qr_data_uri,
+    parse_local_datetime,
+)
 from .links import ShareLink, hash_pin
-
-DURATION_OPTIONS = ["15m", "1h", "today", "weekend", "permanent", "custom"]
 
 
 def _build_settings_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
@@ -80,58 +81,6 @@ def _door_entity_selector() -> EntitySelector:
             multiple=True,
         )
     )
-
-
-def _compute_preset_window(preset: str) -> tuple[datetime | None, datetime | None]:
-    now_local = dt_util.now()
-    if preset == "15m":
-        return None, (now_local + timedelta(minutes=15)).astimezone(UTC)
-    if preset == "1h":
-        return None, (now_local + timedelta(hours=1)).astimezone(UTC)
-    if preset == "today":
-        end = now_local.replace(hour=23, minute=59, second=59, microsecond=0)
-        return None, end.astimezone(UTC)
-    if preset == "weekend":
-        days_until_sunday = (6 - now_local.weekday()) % 7 or 7
-        end = (now_local + timedelta(days=days_until_sunday)).replace(
-            hour=23, minute=59, second=59, microsecond=0
-        )
-        return None, end.astimezone(UTC)
-    return None, None
-
-
-def _parse_local_datetime(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    parsed = dt_util.parse_datetime(value)
-    if parsed is None:
-        return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=dt_util.get_default_time_zone())
-    result: datetime = parsed.astimezone(UTC)
-    return result
-
-
-def _make_qr_markdown(url: str) -> str:
-    """Return a centered Markdown image with an inline rounded SVG QR code."""
-    import segno
-
-    qr = segno.make(url)
-    w, h = qr.symbol_size(scale=5, border=2)
-    buf = io.BytesIO()
-    qr.save(buf, kind="svg", scale=5, border=2, xmldecl=False, light=None, dark="#000")
-    inner_svg = buf.getvalue().decode("utf-8")
-    canvas_w = max(460, w)
-    offset_x = (canvas_w - w) // 2
-    centered_svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" '
-        f'viewBox="0 0 {canvas_w} {h}" width="{canvas_w}" height="{h}">'
-        f'<rect x="{offset_x}" y="0" width="{w}" height="{h}" rx="12" fill="#ffffff"/>'
-        f'<g transform="translate({offset_x},0)">{inner_svg}</g>'
-        f"</svg>"
-    )
-    encoded = b64encode(centered_svg.encode("utf-8")).decode("ascii")
-    return f"![QR Code](data:image/svg+xml;base64,{encoded})"
 
 
 class DoorShareConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
@@ -235,7 +184,7 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                     }
                     return await self.async_step_custom()
                 else:
-                    valid_from, valid_until = _compute_preset_window(duration)
+                    valid_until = compute_preset_expiry(duration)
                     pin_hash = (
                         await self.hass.async_add_executor_job(hash_pin, raw_pin)
                         if raw_pin
@@ -245,7 +194,6 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                         link = runtime.registry.create_link(
                             label=clean_label,
                             doors=selected_doors,
-                            valid_from=valid_from,
                             valid_until=valid_until,
                             pin_required=bool(user_input.get("pin_required", False)),
                             pin_hash=pin_hash,
@@ -264,7 +212,7 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
                 vol.Required("doors", default=[]): _door_entity_selector(),
                 vol.Required("duration", default="15m"): SelectSelector(
                     SelectSelectorConfig(
-                        options=DURATION_OPTIONS,
+                        options=list(DURATION_OPTIONS),
                         mode=SelectSelectorMode.DROPDOWN,
                         translation_key="duration",
                     )
@@ -298,8 +246,8 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
 
         errors: dict[str, str] = {}
         if user_input is not None:
-            valid_from = _parse_local_datetime(user_input.get("valid_from"))
-            valid_until = _parse_local_datetime(user_input.get("valid_until"))
+            valid_from = parse_local_datetime(user_input.get("valid_from"))
+            valid_until = parse_local_datetime(user_input.get("valid_until"))
             if valid_until is None:
                 errors["valid_until"] = "invalid_time_range"
             else:
@@ -371,7 +319,7 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
             data_schema=schema,
             description_placeholders={
                 "label": link.label,
-                "qr_code": _make_qr_markdown(url),
+                "qr_code": f"![QR Code]({make_qr_data_uri(url, min_width=460)})",
             },
         )
 
@@ -397,8 +345,10 @@ class DoorShareLinkSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             selected_doors = list(user_input.get("doors", []))
             raw_pin = str(user_input.get("pin", "")).strip()
-            valid_from = _parse_local_datetime(user_input.get("valid_from")) or link.valid_from
-            valid_until = _parse_local_datetime(user_input.get("valid_until"))
+            valid_from = (
+                parse_local_datetime(user_input.get("valid_from")) or link.valid_from
+            )
+            valid_until = parse_local_datetime(user_input.get("valid_until"))
             if not selected_doors:
                 errors["doors"] = "no_doors_selected"
             elif raw_pin and (

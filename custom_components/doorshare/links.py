@@ -86,17 +86,11 @@ def verify_pin_hash(pin: str, stored_hash: str) -> bool:
     return hmac.compare_digest(actual, expected)
 
 
-def _hash_pin(pin: str) -> str:
-    return hash_pin(pin)
-
-
-def _verify_pin_hash(pin: str, stored_hash: str) -> bool:
-    return verify_pin_hash(pin, stored_hash)
-
-
 def is_valid_pin_format(pin: str) -> bool:
     """Return True if pin is 4 to 6 ASCII digits."""
-    return isinstance(pin, str) and 4 <= len(pin) <= 6 and pin.isascii() and pin.isdigit()
+    return (
+        isinstance(pin, str) and 4 <= len(pin) <= 6 and pin.isascii() and pin.isdigit()
+    )
 
 
 def _hash_device_cookie(raw_cookie: str) -> str:
@@ -409,78 +403,6 @@ class LinkRegistry:
         link.enabled = enabled
         return True
 
-    def set_door_allowed(self, link_id: str, door: str, allowed: bool) -> bool:
-        """Add or remove a door entity on an active link."""
-        link = self._links.get(link_id)
-        if link is None:
-            return False
-        clean = door.strip()
-        if not clean:
-            return False
-        if allowed:
-            if clean not in link.doors:
-                link.doors.append(clean)
-        else:
-            if clean in link.doors:
-                link.doors.remove(clean)
-        return True
-
-    def set_pin_required(self, link_id: str, required: bool) -> bool:
-        """Enable or disable PIN protection on an active link."""
-        link = self._links.get(link_id)
-        if link is None:
-            return False
-        link.pin_required = required
-        if not required:
-            link.pin_hash = None
-            link.device_hashes.clear()
-            link.failed_pin_attempts = 0
-            link.locked_until = None
-        return True
-
-    def set_valid_from(self, link_id: str, valid_from: datetime) -> bool:
-        """Update a link's start timestamp."""
-        link = self._links.get(link_id)
-        if link is None:
-            return False
-        start = _ensure_utc(valid_from)
-        if link.valid_until is not None and start >= link.valid_until:
-            raise ValueError("valid_from must be before valid_until")
-        link.valid_from = start
-        return True
-
-    def set_valid_until(
-        self, link_id: str, valid_until: datetime | None
-    ) -> bool:
-        """Update or clear a link's expiration timestamp."""
-        link = self._links.get(link_id)
-        if link is None:
-            return False
-        end = _ensure_utc(valid_until) if valid_until is not None else None
-        if end is not None and end <= link.valid_from:
-            raise ValueError("valid_until must be after valid_from")
-        link.valid_until = end
-        return True
-
-    def set_note(self, link_id: str, note: str) -> bool:
-        """Update the optional guest note shown on the guest page."""
-        link = self._links.get(link_id)
-        if link is None:
-            return False
-        link.note = note.strip()[:200] if isinstance(note, str) else ""
-        return True
-
-    def set_label(self, link_id: str, label: str) -> bool:
-        """Update a link's human-readable label."""
-        link = self._links.get(link_id)
-        if link is None:
-            return False
-        clean_label = label.strip() or "Guest"
-        if self._has_active_label(clean_label, now=self._now(), exclude_id=link.id):
-            raise ValueError("A link with this label already exists")
-        link.label = clean_label
-        return True
-
     def update_link(
         self,
         link_id: str,
@@ -540,16 +462,12 @@ class LinkRegistry:
 
     # --- Guest operations ---
 
-    def inspect(
-        self, token: str, device_cookie: str | None = None
-    ) -> ActionResult:
+    def inspect(self, token: str, device_cookie: str | None = None) -> ActionResult:
         """Inspect link validity and authentication state without leaking metadata."""
         now = self._now()
         link = self._find_by_token(token)
         if link is None:
-            return ActionResult(
-                ok=False, status="invalid_or_expired", http_status=403
-            )
+            return ActionResult(ok=False, status="invalid_or_expired", http_status=403)
         if not link.enabled:
             return ActionResult(
                 ok=False,
@@ -584,9 +502,7 @@ class LinkRegistry:
                     ok=False, status="pin_setup_required", http_status=401
                 )
             if not self._is_trusted_device(link, device_cookie):
-                return ActionResult(
-                    ok=False, status="pin_required", http_status=401
-                )
+                return ActionResult(ok=False, status="pin_required", http_status=401)
 
         return ActionResult(ok=True, status="ok", http_status=200, link=link)
 
@@ -595,21 +511,13 @@ class LinkRegistry:
         now = self._now()
         link = self._find_by_token(token)
         if link is None or not link.is_active(now):
-            return ActionResult(
-                ok=False, status="invalid_or_expired", http_status=403
-            )
+            return ActionResult(ok=False, status="invalid_or_expired", http_status=403)
         if not link.pin_required:
-            return ActionResult(
-                ok=False, status="pin_not_required", http_status=400
-            )
+            return ActionResult(ok=False, status="pin_not_required", http_status=400)
         if link.pin_hash is not None:
-            return ActionResult(
-                ok=False, status="pin_already_set", http_status=409
-            )
+            return ActionResult(ok=False, status="pin_already_set", http_status=409)
         if not is_valid_pin_format(pin):
-            return ActionResult(
-                ok=False, status="invalid_pin_format", http_status=400
-            )
+            return ActionResult(ok=False, status="invalid_pin_format", http_status=400)
         return None
 
     def apply_set_pin_hash(self, token: str, pin_hash: str) -> ActionResult:
@@ -617,17 +525,11 @@ class LinkRegistry:
         now = self._now()
         link = self._find_by_token(token)
         if link is None or not link.is_active(now):
-            return ActionResult(
-                ok=False, status="invalid_or_expired", http_status=403
-            )
+            return ActionResult(ok=False, status="invalid_or_expired", http_status=403)
         if not link.pin_required:
-            return ActionResult(
-                ok=False, status="pin_not_required", http_status=400
-            )
+            return ActionResult(ok=False, status="pin_not_required", http_status=400)
         if link.pin_hash is not None:
-            return ActionResult(
-                ok=False, status="pin_already_set", http_status=409
-            )
+            return ActionResult(ok=False, status="pin_already_set", http_status=409)
         link.pin_hash = pin_hash
         raw_cookie = self._issue_device_cookie(link)
         return ActionResult(
@@ -688,17 +590,11 @@ class LinkRegistry:
         now = self._now()
         link = self._find_by_token(token)
         if link is None or not link.is_active(now):
-            return ActionResult(
-                ok=False, status="invalid_or_expired", http_status=403
-            )
+            return ActionResult(ok=False, status="invalid_or_expired", http_status=403)
         if not link.pin_required:
-            return ActionResult(
-                ok=False, status="pin_not_required", http_status=400
-            )
+            return ActionResult(ok=False, status="pin_not_required", http_status=400)
         if link.pin_hash is None:
-            return ActionResult(
-                ok=False, status="pin_setup_required", http_status=401
-            )
+            return ActionResult(ok=False, status="pin_setup_required", http_status=401)
         if link.is_locked_out(now):
             return ActionResult(ok=False, status="locked_out", http_status=429)
         if verified:
@@ -720,9 +616,7 @@ class LinkRegistry:
         if err is not None:
             return err
         if stored_hash is None:
-            return ActionResult(
-                ok=False, status="pin_setup_required", http_status=401
-            )
+            return ActionResult(ok=False, status="pin_setup_required", http_status=401)
         return self.finish_verify_pin(token, verify_pin_hash(pin, stored_hash))
 
     def revoke_device_cookie(
@@ -739,9 +633,7 @@ class LinkRegistry:
                     h.encode("utf-8", "surrogatepass"), cookie_hash
                 )
             ]
-        return ActionResult(
-            ok=True, status="logged_out", http_status=200, link=link
-        )
+        return ActionResult(ok=True, status="logged_out", http_status=200, link=link)
 
     def authorize_open(
         self, token: str, door: str, device_cookie: str | None = None
@@ -753,9 +645,7 @@ class LinkRegistry:
 
         link = check.link
         if door not in link.doors:
-            return ActionResult(
-                ok=False, status="door_not_allowed", http_status=403
-            )
+            return ActionResult(ok=False, status="door_not_allowed", http_status=403)
 
         now = self._now()
         cooldown_key = (link.id, door)

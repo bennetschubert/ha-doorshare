@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory
 
+from .helpers import build_link_device_info
 from .links import ShareLink
-from .sensor import build_link_device_info
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
